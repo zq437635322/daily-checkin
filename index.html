@@ -3033,7 +3033,7 @@ async function cloudLoad(){
     }
   }catch(e){
     _lastErr=(e&&e.message)||String(e); SYNC="offline"; renderStatus(); render();
-    if(!_diagDone){ _diagDone=true; cloudSelfTest(); }   // 自动诊断：页面直接显示真实 HTTP 码
+    if(!_diagDone){ _diagDone=true; /* 静默降级：不自动展开自检面板，诊断入口保留在管理页「诊断」按钮 */ }
   }
 }
 
@@ -3132,9 +3132,9 @@ function renderStatus(){
   txt.textContent=label;
   document.getElementById("nocfg").style.display = (SYNC==="nocfg")?"block":"none";
   const ob=document.getElementById("offBanner");
-  ob.style.display = (SYNC==="offline"||SYNC==="pending")?"block":"none";
+  ob.style.display = "none";   // 静默降级：离线不在页面弹大红横幅，仅顶部状态点提示；诊断入口保留在管理页「诊断」按钮
   if(SYNC==="offline"){
-    ob.textContent="云端连接异常（" + (_lastErr||"未知原因") + "）。打卡已暂存本地。常见原因：① Supabase 免费项目闲置约7天被自动暂停，需到 Supabase 后台 Restore 恢复；② checkin_state 表或 anon 的 RLS 策略未创建。详见页面下方自检结果。";
+    ob.textContent="云端连接异常（" + (_lastErr||"未知原因") + "）。打卡已暂存本地，恢复网络后会自动同步。";
   }
   document.getElementById("errBanner").style.display = (SYNC==="error")?"block":"none";
   const rb=document.getElementById("btnRetry"); if(rb) rb.style.display=(SYNC==="pending"||SYNC==="offline")?"inline-block":"none";
