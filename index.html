@@ -4861,10 +4861,7 @@ function renderHomePC(){
   // 提醒条（已去掉「建议导出备份」提示；仅在无任何记录时给新手一句引导）
   const wn=document.getElementById("homeWarn");
   if(wn){
-    let recN=0; ITEMS.forEach(function(it){ recN+=Object.keys(RECORDS[it]||{}).length; });
-    wn.innerHTML = recN>0
-      ? ''
-      : '<div class="pcv-warn">ⓘ 还没有打卡记录，完成上面的任务卡片即可开始记录。</div>';
+    wn.innerHTML = '';
   }
 }
 
