@@ -787,10 +787,10 @@ body.mode-pc #view-docs.active .wg-topline{display:flex;align-items:center;justi
 #view-habit .tag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.3px;background:#eceff0;color:var(--tf-text2)}
 #view-habit .tag.mint{background:var(--mint-dim);color:var(--mint)}
 #view-habit .tag.red{background:var(--red-dim);color:var(--red)}
-#view-habit .tag.amber{background:var(--amber-dim);color:var(--amber)}
+#view-habit .tag.amber{background:var(--amber-dim);color:#92400E}
 #view-habit .tag.blue{background:var(--blue-dim);color:var(--blue)}
 #view-habit .tag.gray{background:#eceff0;color:var(--tf-text2)}
-#view-habit .tag.purple{background:rgba(124,92,214,.12);color:var(--purple)}
+#view-habit .tag.purple{background:rgba(124,92,214,.12);color:#5B21B6}
 #view-habit .pbar{height:6px;background:#e6ebe8;border-radius:3px;overflow:hidden;position:relative}
 #view-habit .pbar-fill{height:100%;background:var(--mint);border-radius:3px;transition:width .5s cubic-bezier(.22,1,.36,1)}
 #view-habit .pbar-fill.warn{background:var(--amber)}
@@ -6940,7 +6940,7 @@ function tfRenderDashboard(){
     <div class="mini-item">
       <span class="tag ${tfLogTagColor(l.type)}" style="min-width:58px;justify-content:center">${TF_LOG_LABEL[l.type]}</span>
       <span class="t">${tfEsc(l.action)}：${tfEsc(l.detail)}</span>
-      <span class="d">${tfFmtDT(l.ts).slice(5)}</span>
+      <span class="d" title="${tfFmtDT(l.ts)}">${tfFmtHM(l.ts)}</span>
     </div>`).join('') || `<div class="empty">暂无操作记录</div>`;
 }
 function tfLogTagColor(t){ return {add:'mint',edit:'amber',status:'blue',del:'red',sys:'purple'}[t]; }
@@ -7472,11 +7472,24 @@ document.addEventListener("click",function(e){
   if(chip){ tfGo(chip.dataset.tfpage); return; }
   const lf = e.target && e.target.closest ? e.target.closest("[data-tfl]") : null;
   if(lf){
-    document.querySelectorAll("[data-tfl]").forEach(function(c){ c.classList.remove("active"); });
-    lf.classList.add("active");
     TF_LOG_FILTER = lf.dataset.tfl;
+    tfSetLogChips(TF_LOG_FILTER);
     tfRenderLogs(); return;
   }
+  const lm = e.target && e.target.closest ? e.target.closest("[data-tflogmore]") : null;
+  if(lm){ TF_LOG_LIMIT += TF_LOG_PAGE; tfRenderLogs(); return; }
+  const lx = e.target && e.target.closest ? e.target.closest("[data-tflogexp]") : null;
+  if(lx){
+    const det = lx.closest(".tfLog-detail");
+    if(det){
+      const open = det.classList.toggle("open");
+      lx.setAttribute("aria-expanded", open ? "true" : "false");
+      lx.textContent = open ? "收起" : "展开";
+    }
+    return;
+  }
+  const le = e.target && e.target.closest ? e.target.closest("[data-tflempty]") : null;
+  if(le){ TF_LOG_FILTER = 'all'; tfSetLogChips('all'); tfRenderLogs(); return; }
   const mask = (e.target && e.target.classList && e.target.classList.contains("tf-mask")) ? e.target : null;
   if(mask){ mask.classList.remove("show"); }
 });
