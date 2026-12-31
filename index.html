@@ -962,7 +962,12 @@ body.mode-pc #view-habit .todo-group .icon-btn{width:24px;height:24px}
 #view-habit .dh-foot b{color:var(--tf-text)}
 #view-habit .dh-streak{font-weight:700;color:var(--mint)}
 #view-habit .dh-cheer{color:var(--tf-text)}
-@media(max-width:640px){#view-habit .done-hero-stats{grid-template-columns:repeat(2,1fr)}}
+#view-habit .auto-goal-hd{display:flex;align-items:center;gap:10px;margin:4px 0 12px;padding:0 2px}
+#view-habit .auto-goal-title{font-weight:700;font-size:15px;color:var(--tf-text)}
+#view-habit .auto-goal-sub{font-size:12px;color:var(--tf-text2)}
+#view-habit .auto-goal{margin-bottom:12px}
+#view-habit .auto-goal .goal-head{padding:14px 16px}
+@media(max-width:640px){#view-habit .auto-goal .goal-head{flex-wrap:wrap}}
 </style>
 <style id="pcProtoCss">
 /* ==================================================================
@@ -1389,6 +1394,7 @@ body.mode-mobile #view-wiki #kbDocTitle{background:#f6f7f9;color:var(--muted);cu
         <span style="flex:1"></span>
         <button class="btn sm" onclick="tfOpenGoalModal()">+ 新建年度目标</button>
       </div>
+      <div id="tfAutoGoalList"></div>
       <div id="tfGoalList"></div>
     </section>
 
@@ -6532,7 +6538,52 @@ function tfLogTagColor(t){ return {add:'mint',edit:'amber',status:'blue',del:'re
 /* =====================================================
    渲染：年度目标
 ===================================================== */
+/* ---------- 打卡计划自动目标（只读、实时联动，不写 goals 数据） ---------- */
+function tfPlanAutoGoals(){
+  const t = fmt(new Date());
+  const ym = t.slice(0, 7);
+  const nd = parse(t); nd.setMonth(nd.getMonth() + 1);
+  const nym = fmt(nd).slice(0, 7);
+  return ITEMS.map(function(it){
+    let seq;
+    try{ seq = seqOf(it); }catch(e){ return null; }
+    if(!seq || !seq.length) return null;
+    let done = 0, mDone = 0, mTot = 0, nTot = 0, last = '';
+    seq.forEach(function(e){
+      if(isChecked(it, e.date)) done++;
+      if(e.date.slice(0, 7) === ym){ mTot++; if(isChecked(it, e.date)) mDone++; }
+      if(e.date.slice(0, 7) === nym) nTot++;
+      if(e.date > last) last = e.date;
+    });
+    const total = seq.length;
+    return { it: it, done: done, total: total, pct: Math.round(done / total * 100), last: last,
+      mDone: mDone, mTot: mTot, nTot: nTot, active: done < total,
+      color: (META[it] && META[it].color) || '#16a34a' };
+  }).filter(Boolean);
+}
+function tfRenderAutoGoals(){
+  const box = document.getElementById('tfAutoGoalList');
+  if(!box) return;
+  const auto = tfPlanAutoGoals();
+  if(!auto.length){ box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="auto-goal-hd"><span class="auto-goal-title">打卡计划目标</span><span class="tag mint">自动同步</span><span class="auto-goal-sub">进度实时联动打卡记录，无需手动维护</span></div>'
+    + auto.map(function(a){
+      return '<div class="goal-card open auto-goal">'
+        + '<div class="goal-head" style="cursor:default">'
+          + '<div class="goal-info">'
+            + '<div class="goal-title"><span class="badge" style="background:' + a.color + '">' + tfEsc(a.it.slice(0, 2)) + '</span> ' + tfEsc(a.it)
+              + ' <span class="tag mint">自动同步</span>'
+              + (a.active ? '' : ' <span class="tag blue">已全部完成</span>')
+            + '</div>'
+            + '<div class="goal-meta">剩余 ' + (a.total - a.done) + ' 项 · 计划至 ' + a.last + ' · ' + (a.mTot ? '本月 ' + a.mDone + '/' + a.mTot + ' 项' : '本月暂无安排') + ' · ' + (a.nTot ? '下月预计 ' + a.nTot + ' 项' : '下月暂无安排') + '</div>'
+          + '</div>'
+          + '<div class="goal-prog"><div class="pbar-row"><div class="pbar"><div class="pbar-fill" style="width:' + a.pct + '%"></div></div><span class="pbar-pct">' + a.pct + '%</span></div></div>'
+        + '</div>'
+      + '</div>';
+    }).join('');
+}
 function tfRenderGoals(){
+  tfRenderAutoGoals();
   /* 年份筛选 */
   const years = [...new Set(TFDB().goals.filter(g=>!g.deleted).map(g=>g.year))].sort((a,b)=>b-a);
   const yf = document.getElementById('tfGoalYearFilter');
@@ -6846,7 +6897,7 @@ function tfRenderLogs(){
    导航计数 & 全局渲染
 ===================================================== */
 function tfRenderBadges(){
-  const goalCount = TFDB().goals.filter(g=>!g.deleted).length;
+  const goalCount = TFDB().goals.filter(g=>!g.deleted).length + (function(){ try{ return tfPlanAutoGoals().length; }catch(e){ return 0; } })();
   const doneN = TFDB().todos.filter(t=>t.done && t.completedAt).length;
   const odN = TFDB().todos.filter(t=>!t.deleted && tfIsOverdue(t)).length;
   const logN = TFDB().logs.length;
