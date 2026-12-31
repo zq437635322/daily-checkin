@@ -847,14 +847,15 @@ body.mode-pc #view-docs.active .wg-topline{display:flex;align-items:center;justi
 #view-habit .goal-prog-m .pbar{height:8px;border-radius:5px}
 #view-habit .goal-actions{display:flex;gap:4px;flex-shrink:0;opacity:.55;transition:opacity .15s}
 #view-habit .goal-card:hover .goal-actions,#view-habit .goal-card.open .goal-actions{opacity:1}
-#view-habit .goal-body{border-top:1px dashed var(--tf-border-soft);padding:4px 18px 16px 24px;display:none;background:linear-gradient(180deg,var(--tf-surface2),transparent 60px)}
-#view-habit .goal-card.open .goal-body{display:block}
+#view-habit .goal-body{border-top:1px dashed var(--tf-border-soft);padding:10px 16px 14px 20px;display:none;background:linear-gradient(180deg,var(--tf-surface2),transparent 60px)}
+#view-habit .goal-card.open .goal-body{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;align-items:start}
+#view-habit .goal-body .q-empty,#view-habit .goal-body > .q-empty:only-child{grid-column:1/-1}
 #view-habit .chevron{transition:transform .2s;color:var(--tf-text3);flex-shrink:0}
 #view-habit .goal-card.open .chevron{transform:rotate(90deg)}
-#view-habit .q-block{margin-top:12px;background:var(--tf-surface);border:1px solid var(--tf-border-soft);border-radius:11px;padding:12px 16px}
-#view-habit .q-head{display:flex;align-items:center;gap:12px;margin-bottom:4px;flex-wrap:wrap}
+#view-habit .q-block{margin-top:0;background:var(--tf-surface);border:1px solid var(--tf-border-soft);border-radius:11px;padding:12px 14px;min-width:0}
+#view-habit .q-head{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
 #view-habit .q-title{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:26px;padding:0 10px;border-radius:999px;background:var(--amber-dim);color:var(--amber);font-weight:800;font-size:12.5px;flex-shrink:0}
-#view-habit .q-prog{flex:1;min-width:120px}
+#view-habit .q-prog{flex:1;min-width:80px}
 #view-habit .q-prog .pbar{height:7px;border-radius:4px}
 #view-habit .q-months{margin-top:10px;display:flex;flex-direction:column;gap:5px}
 #view-habit .m-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:9px;font-size:13px;transition:background .15s;background:var(--tf-surface2);border:1px solid transparent}
@@ -877,6 +878,8 @@ body.mode-pc #view-docs.active .wg-topline{display:flex;align-items:center;justi
   #view-habit .goal-prog{display:none}
   #view-habit .goal-prog-m{display:block}
   #view-habit .goal-actions{opacity:1}
+  #view-habit .goal-card.open .goal-body{grid-template-columns:1fr}
+  #view-habit .m-status{width:96px}
 }
 
 /* ---------- 待办清单 ---------- */
@@ -1202,9 +1205,24 @@ body.mode-pc #view-manage .pcv-mini-grid{flex-shrink:0}
 #mgPage-types{display:none}
 body.mode-pc #view-manage.show-types #mgPage-types{
   display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto}
+body.mode-pc #view-manage #mgPage-data{display:none}
+body.mode-pc #view-manage.show-data #mgPage-data{
+  display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto}
 body.mode-pc #view-manage #mgPage-settings{display:none}
 body.mode-pc #view-manage.show-settings #mgPage-settings{
   display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto}
+/* 设置 / 数据页：卡片面板网格 */
+.mg-panels{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;padding-top:2px}
+.mg-panel{background:var(--card,#fff);border:1px solid var(--line,#e8ebf0);border-radius:10px;padding:16px 20px}
+.mg-panel.danger{border-color:#f6d0d0;background:#fffafa}
+.mg-ph{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.mg-pt{font-size:14px;font-weight:700;color:var(--fg,#1f2937)}
+.mg-ps{font-size:12px;color:var(--muted,#7b8794)}
+.mg-btns{display:flex;gap:8px;flex-wrap:wrap}
+.mg-btns .btn{height:34px;padding:0 14px;font-size:12.5px}
+.btn.danger{color:#b91c1c;border-color:#f6d0d0;background:#fff5f5}
+.mg-note{margin-top:10px;font-size:11.5px;color:var(--muted,#7b8794);line-height:1.6}
+.mg-foot{margin-top:14px;font-size:11px;color:var(--muted,#7b8794)}
 
 /* ---------- 管理页：工具栏 / 数据表 ---------- */
 .pcv-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
@@ -1351,6 +1369,104 @@ table.foc-table td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 /* 浮窗在手机端也不被底部导航挡住 */
 @media (max-width:640px){.focus-timer{width:214px;font-size:12px}.ft-time{font-size:27px}}
 
+/* ===== 仪表盘 v2 ===== */
+#tfPage-dashboard{
+  --num-hero:22px; --dash-label:11px; --radius-kpi:10px;
+  --shadow-subtle:0 1px 2px rgba(31,41,55,.04);
+  --text3:var(--tf-text3);
+  --bench-line:var(--text3); --chart-n1:var(--blue);
+  --ring-track:#eef2f6; --hover-bg:#f6f8fa;
+  --risk-warn-bg:rgba(245,158,11,.08); --risk-late-bg:rgba(239,68,68,.08);
+  --trend-up:var(--primary);
+}
+.dash-page{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.dash-page .card{padding:16px}
+/* L1 · KPI 条 */
+.dash-kpi-strip{display:grid;grid-template-columns:repeat(4,1fr)}
+.dash-kpi{padding:14px 16px;border-right:1px solid var(--line);border-radius:var(--radius-kpi)}
+.dash-kpi:last-child{border-right:none}
+.dash-kpi-label{font-size:var(--dash-label);font-weight:600;letter-spacing:.4px;color:var(--text3)}
+.dash-kpi-num{font-size:var(--num-hero);font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3;margin-top:2px}
+.dash-kpi-sub{font-size:var(--dash-label);color:var(--text3);margin-top:2px}
+.dash-kpi-ok{display:flex;align-items:center;gap:6px;color:var(--mint);font-size:13px;font-weight:600;margin-top:10px}
+.dash-kpi-bars{display:flex;align-items:flex-end;gap:4px;height:24px;margin-top:6px}
+.dash-kpi-bars i{width:6px;border-radius:2px;background:var(--chart-n1);display:block}
+/* L2 · 主卡 + 风险卡 */
+.dash-l2{display:grid;grid-template-columns:3fr 2fr;gap:16px}
+.dash-l3{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.dash-main-card{box-shadow:var(--shadow-subtle)}
+.dash-risk-card,.dash-upcoming-card{box-shadow:none}
+.dash-upcoming-card{border:1px solid var(--line)}
+.dash-log-card{box-shadow:none}
+/* 圆环 */
+.dash-ring-row{display:flex;align-items:center;gap:16px}
+.dash-ring{width:64px;height:64px;flex:0 0 64px}
+.dash-ring-num{font-size:11px;font-weight:600;fill:var(--text);font-variant-numeric:tabular-nums}
+.dash-ring-side{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dash-ring-title{font-size:13px;font-weight:600;color:var(--text)}
+.dash-ring-sub{font-size:var(--dash-label);color:var(--text3)}
+.dash-delta{font-size:12px;font-weight:600}
+.dash-delta.up{color:var(--trend-up)}
+.dash-delta.down{color:var(--red)}
+.dash-delta.flat{color:var(--text3);font-weight:500}
+.dash-help-btn{margin-left:auto;border:none;background:transparent;color:var(--text3);cursor:pointer;font-size:14px;line-height:1;padding:4px;border-radius:6px}
+.dash-help-btn:hover{background:var(--hover-bg);color:var(--text)}
+.dash-help-row{font-size:var(--dash-label);color:var(--text3);margin-top:8px}
+/* Bullet bars */
+.dash-bullets{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.dash-bullet-head{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.dash-bullet-name{font-size:13px;font-weight:500;color:var(--text);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash-lag-tag{font-size:var(--dash-label);font-weight:600;color:var(--red);flex-shrink:0}
+.dash-bullet-track{position:relative;height:6px;border-radius:999px;background:var(--ring-track)}
+.dash-bullet-track i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--primary)}
+.dash-bullet-track b{position:absolute;top:-4px;width:2px;height:14px;background:var(--bench-line)}
+.dash-bullet-track.slim{height:4px}
+/* 打卡计划子分区 */
+.dash-plan{border-top:1px dashed var(--line);padding-top:12px;margin-top:14px}
+.dash-q-row,.dash-m-row{display:flex;align-items:center;gap:10px;padding:5px 0}
+.dash-q-name{font-size:12px;font-weight:600;color:var(--text);width:28px;flex-shrink:0}
+.dash-m-name{font-size:12px;color:var(--text3);width:52px;flex-shrink:0;font-variant-numeric:tabular-nums}
+.dash-q-stat,.dash-m-stat{font-size:var(--dash-label);color:var(--text3);width:104px;flex-shrink:0}
+.dash-q-row .dash-bullet-track,.dash-m-row .dash-bullet-track{flex:1;min-width:60px}
+/* 风险卡 */
+.dash-risk-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dash-risk-badge{background:var(--red);color:#fff;border-radius:999px;min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;padding:0 6px}
+.dash-risk-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.dash-risk-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:13px;color:var(--text)}
+.dash-risk-item.late{background:var(--risk-late-bg)}
+.dash-risk-item.warn{background:var(--risk-warn-bg)}
+.dash-risk-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash-risk-tag{font-size:var(--dash-label);font-weight:600;flex-shrink:0}
+.dash-risk-item.late .dash-risk-tag{color:var(--red)}
+.dash-risk-item.warn .dash-risk-tag{color:var(--amber)}
+.dash-risk-time{font-size:var(--dash-label);color:var(--text3);flex-shrink:0;font-variant-numeric:tabular-nums}
+.dash-risk-more{font-size:12px;color:var(--text3);padding:4px 10px}
+.dash-risk-ok{display:flex;align-items:center;gap:6px;color:var(--mint);font-size:13px;font-weight:600;margin-top:12px}
+/* 即将截止 */
+.dash-up-row{display:flex;align-items:center;gap:8px;padding:8px 6px;font-size:13px;border-radius:8px;transition:background 150ms}
+.dash-up-row:hover{background:var(--hover-bg)}
+.dash-up-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.dash-up-tag{font-size:var(--dash-label);font-weight:600;color:var(--text3);flex-shrink:0}
+.dash-up-time{font-size:var(--dash-label);color:var(--text3);flex-shrink:0;font-variant-numeric:tabular-nums}
+/* 最近操作 */
+.dash-log-row{display:flex;align-items:center;gap:8px;padding:8px 6px;border-left:2px solid var(--line);font-size:13px}
+.dash-log-dot{width:4px;height:4px;border-radius:50%;flex:0 0 4px}
+.dash-log-type{font-size:var(--dash-label);color:var(--text3);flex-shrink:0}
+.dash-log-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.dash-log-time{font-size:var(--dash-label);color:var(--text3);flex-shrink:0;font-variant-numeric:tabular-nums}
+/* 空态 */
+.dash-empty{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--text3);font-size:13px;padding:24px 16px;text-align:center}
+.dash-empty.small{padding:16px}
+.dash-empty svg{color:var(--text3)}
+/* 响应式 */
+@media (max-width:1024px){
+  .dash-kpi-strip{grid-template-columns:repeat(2,1fr)}
+  .dash-kpi:nth-child(2n){border-right:none}
+  .dash-kpi:nth-child(1),.dash-kpi:nth-child(2){border-bottom:1px solid var(--line)}
+  .dash-l2,.dash-l3{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion: reduce){ .dash-up-row{transition:none} }
+
 </style></head>
 <body>
 <div class="topbar">
@@ -1471,24 +1587,34 @@ table.foc-table td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 
     <!-- ===== 仪表盘 ===== -->
     <section class="page" id="tfPage-dashboard">
-      <div class="dash-grid">
-        <div class="card">
-          <div class="section-label">年度目标进度健康度 · 实际 vs 时间基准</div>
-          <div id="tfHealthList"></div>
+      <div class="dash-page">
+        <div class="dash-kpi-strip" id="dashKpiStrip"></div>
+        <div class="dash-l2">
+          <div class="card dash-main-card">
+            <div class="section-label">年度目标健康度</div>
+            <div id="dashGoalMain"></div>
+            <div class="dash-plan">
+              <div class="section-label">打卡计划 · 季度 / 月度</div>
+              <div id="dashPlanList"></div>
+            </div>
+          </div>
+          <div class="card dash-risk-card">
+            <div class="dash-risk-head">
+              <div class="section-label">临期与逾期</div>
+              <span class="dash-risk-badge" id="dashRiskBadge" style="display:none">0</span>
+            </div>
+            <div class="dash-risk-list" id="dashRiskList"></div>
+          </div>
         </div>
-        <div class="card">
-          <div class="section-label">临期 / 逾期提醒</div>
-          <div class="mini-list" id="tfAlertList"></div>
-        </div>
-      </div>
-      <div class="dash-grid-2">
-        <div class="card">
-          <div class="section-label">即将截止的待办</div>
-          <div class="mini-list" id="tfUpcomingList"></div>
-        </div>
-        <div class="card">
-          <div class="section-label">最近操作</div>
-          <div class="mini-list" id="tfRecentLogList"></div>
+        <div class="dash-l3">
+          <div class="card dash-upcoming-card">
+            <div class="section-label">即将截止</div>
+            <div id="dashUpcomingList"></div>
+          </div>
+          <div class="card dash-log-card">
+            <div class="section-label">最近操作</div>
+            <div id="dashRecentList"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -1871,7 +1997,8 @@ table.foc-table td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
       <button class="pcv-subtab active" type="button" data-act="mgsub" data-p="content">打卡内容</button>
       <button class="pcv-subtab" type="button" data-act="mgsub" data-p="types">打卡类型</button>
       <button class="pcv-subtab" type="button" data-act="mgsub" data-p="focus">专注统计</button>
-      <button class="pcv-subtab" type="button" data-act="mgsub" data-p="settings">设置</button>
+      <button class="pcv-subtab" type="button" data-act="mgsub" data-p="data">数据备份</button>
+      <button class="pcv-subtab" type="button" data-act="mgsub" data-p="settings">系统设置</button>
     </div>
 
     <!-- ===== 管理端 · 打卡内容（PC 端原型布局） ===== -->
@@ -1943,46 +2070,75 @@ table.foc-table td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
       <div class="pcv-hint">ⓘ 说明：在「打卡」页点击「完成打卡」即开始计时（可拖动 / 最小化浮窗），点「结束并打卡」后才写入一次专注时长；「放弃」不记录。数据存于本机并随云端同步。</div>
     </div>
 
-    <!-- ===== 管理端 · 设置 ===== -->
+    <!-- ===== 管理端 · 数据备份（备份 / 恢复 / 云端 / 重置） ===== -->
+    <div id="mgPage-data">
+      <div class="mg-panels">
+        <div class="mg-panel">
+          <div class="mg-ph"><div class="mg-pt">备份与恢复</div><div class="mg-ps">导出 / 导入全量数据（JSON）与明细表格（CSV）</div></div>
+          <div class="mg-pb">
+            <div class="mg-btns">
+              <button class="btn" id="btnExport">导出备份</button>
+              <button class="btn" id="btnExportCsv">导出CSV</button>
+              <button class="btn" id="btnImport">导入恢复</button>
+              <input type="file" id="fileIn" accept="application/json,.json" hidden>
+            </div>
+            <div class="mg-note">备份包含全部打卡记录、专注时长、计划与设置；导入会覆盖本机与云端数据，操作前请确认已导出备份。</div>
+          </div>
+        </div>
+        <div class="mg-panel">
+          <div class="mg-ph"><div class="mg-pt">云端同步</div><div class="mg-ps">Supabase 连接状态与手动推送</div></div>
+          <div class="mg-pb">
+            <div class="mg-btns">
+              <button class="btn primary" id="btnCfg">设置云端</button>
+              <button class="btn" id="btnDiag">云端自检</button>
+              <button class="btn" id="btnPush">上传云端</button>
+            </div>
+            <div class="mg-note">数据存 Supabase（表 checkin_state），多设备自动双向同步；离线时写入本机缓存，联网后自动回传。</div>
+          </div>
+        </div>
+        <div class="mg-panel">
+          <div class="mg-ph"><div class="mg-pt">任务重置</div><div class="mg-ps">清空打卡记录，保留内容计划</div></div>
+          <div class="mg-pb">
+            <div class="mg-btns">
+              <button class="btn" id="btnResetAll">重置所有任务</button>
+              <button class="btn" id="btnResetCheckin">重置打卡记录</button>
+            </div>
+            <div class="mg-note">「重置所有任务」清空所有打卡记录（<span id="resetTypeNames">锻炼 / 写作练习 / 软考学习</span> 从头开始）但<b>保留文档内容</b>；「重置打卡记录」仅清空当日及之后的完成标记。操作不可撤销，建议先导出备份。</div>
+          </div>
+        </div>
+        <div class="mg-panel danger">
+          <div class="mg-ph"><div class="mg-pt">清空全部</div><div class="mg-ps">删除本机与云端的全部数据，不可恢复</div></div>
+          <div class="mg-pb">
+            <div class="mg-btns">
+              <button class="btn danger" id="btnClearAll">清空全部</button>
+            </div>
+            <div class="mg-note">清空后需重新录入打卡内容与计划，请谨慎操作。</div>
+          </div>
+        </div>
+      </div>
+      <div class="mg-foot">页面版本 <b id="buildVer">2026-10-27 16:25</b> · 若界面内容与你刚提的改动不一致，请强制刷新（电脑 Ctrl+F5 / 手机下拉刷新）</div>
+    </div>
+
+    <!-- ===== 管理端 · 系统设置（日期类型 / 规则） ===== -->
     <div id="mgPage-settings">
-     <div class="pcv-set-grid">
-    <div class="section">
-      <div class="sec-title">任务重置</div>
-      <div class="tcard">
-        <div class="tcard-b" style="font-size:13px;color:var(--muted)">清空所有打卡记录（<span id="resetTypeNames">锻炼 / 写作练习 / 软考学习</span> 从头开始），<b>保留文档内容</b>。此操作不可撤销，建议先「导出备份」。</div>
-        <div class="tcard-a"><button class="btn" id="btnResetAll">重置所有任务</button></div>
+      <div class="mg-panels">
+        <div class="mg-panel">
+          <div class="mg-ph"><div class="mg-pt">日期类型</div><div class="mg-ps">手动覆盖，用于日历与统计；优先于官方安排</div></div>
+          <div class="mg-pb">
+            <div class="sleep-field"><label>日期</label><input type="date" id="dtDate"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+              <button class="btn" data-dt="work">工作日</button>
+              <button class="btn" data-dt="weekend">周末</button>
+              <button class="btn" data-dt="holiday">节假日</button>
+              <button class="btn" data-dt="makeup">调休上班</button>
+              <button class="btn" data-dt="">恢复默认</button>
+            </div>
+            <div id="dtList" style="margin-top:10px;font-size:12px;color:var(--muted)"></div>
+            <div style="margin-top:10px"><button class="btn" id="btnResetCal">清除全部覆盖（恢复法定节假日）</button>
+              <span style="font-size:11px;color:var(--muted);margin-left:6px">手动覆盖会优先于官方安排，清除后日历按「国办发明电〔2025〕7号」自动判定</span></div>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="section">
-      <div class="sec-title">日期类型 <span class="tag">手动覆盖，用于日历与统计</span></div>
-      <div class="sleep-field"><label>日期</label><input type="date" id="dtDate"></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-        <button class="btn" data-dt="work">工作日</button>
-        <button class="btn" data-dt="weekend">周末</button>
-        <button class="btn" data-dt="holiday">节假日</button>
-        <button class="btn" data-dt="makeup">调休上班</button>
-        <button class="btn" data-dt="">恢复默认</button>
-      </div>
-      <div id="dtList" style="margin-top:10px;font-size:12px;color:var(--muted)"></div>
-      <div style="margin-top:10px"><button class="btn" id="btnResetCal">清除全部覆盖（恢复法定节假日）</button>
-        <span style="font-size:11px;color:var(--muted);margin-left:6px">手动覆盖会优先于官方安排，清除后日历按「国办发明电〔2025〕7号」自动判定</span></div>
-    </div>
-    <div class="section">
-      <div class="sec-title">数据 <span class="tag">备份 / 恢复 / 云端工具</span></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" id="btnResetCheckin">重置打卡记录</button>
-        <button class="btn primary" id="btnCfg">设置云端</button>
-        <button class="btn" id="btnExport">导出备份</button>
-        <button class="btn" id="btnExportCsv">导出CSV</button>
-        <button class="btn" id="btnImport">导入恢复</button>
-        <button class="btn" id="btnDiag">云端自检</button>
-        <button class="btn" id="btnPush">上传云端</button>
-        <button class="btn" id="btnClearAll">清空全部</button>
-        <input type="file" id="fileIn" accept="application/json,.json" hidden>
-      </div>
-      <div style="margin-top:8px;font-size:11px;color:var(--muted)">页面版本 <b id="buildVer">2026-10-27 16:25</b> · 若界面内容与你刚提的改动不一致，请强制刷新（电脑 Ctrl+F5 / 手机下拉刷新）</div>
-    </div>
-     </div>
     </div>
   </section>
 
@@ -3808,6 +3964,7 @@ document.addEventListener("click",function(e){
   const el=e.target.closest("[data-act]"); if(!el)return;
   const act=el.dataset.act, it=el.dataset.it, ds=el.dataset.ds;
   if(act==="uncheck"){ toggle(it,ds); }                                   // 撤销不受闸门限制（旧数据可能含未来打卡）
+  else if(act==="dash-help"){ const hr=document.getElementById("dashHelpRow"); if(hr) hr.style.display = hr.style.display==="none" ? "" : "none"; }
   else if(act==="check"){ if(!guardCheckDate(ds)) return; toggle(it,ds); }
   else if(act==="toggle"){ if(!guardCheckDate(ds)) return; toggle(it,ds); }
   else if(act==="toggle-detail"){ const d=document.getElementById("det-"+it); if(d) d.classList.toggle("show"); }
@@ -5457,7 +5614,8 @@ function renderManageContent(){
 }
 function mgSwitch(p){
   const v=document.getElementById("view-manage"); if(!v) return;
-  v.classList.remove("show-content","show-settings");
+  if(p!=="content"&&p!=="types"&&p!=="focus"&&p!=="data"&&p!=="settings") p="content";
+  v.classList.remove("show-content","show-types","show-focus","show-data","show-settings");
   v.classList.add("show-"+p);
   const bs=document.querySelectorAll("#mgSubtabs .pcv-subtab");
   for(let i=0;i<bs.length;i++){ bs[i].classList.toggle("active", bs[i].getAttribute("data-p")===p); }
@@ -6894,65 +7052,181 @@ function tfIsSoon(t){
    渲染：仪表盘
 ===================================================== */
 function tfRenderDashboard(){
-  const goals = TFDB().goals.filter(g=>!g.deleted);
-  const todos = TFDB().todos.filter(t=>!t.deleted);
+  const db = TFDB();
+  const goals = db.goals.filter(g=>!g.deleted);
+  const todos = db.todos.filter(t=>!t.deleted);
   const openTodos = todos.filter(t=>!t.done);
   const overdue = openTodos.filter(tfIsOverdue);
+  const soon = openTodos.filter(tfIsSoon);
 
-  /* 进度健康度 */
-  const hl = document.getElementById('tfHealthList');
-  if(!goals.length){ hl.innerHTML = `<div class="empty">暂无年度目标，点击右上角「+ 年度目标」开始</div>`; }
-  else{
-    hl.innerHTML = goals.map(g=>{
-      const p = tfGoalProgress(g.id);
-      const base = tfTimeBaseline(g.year);
-      let cls = '', deltaHtml = '';
-      if(base!==null){
-        const d = p - base;
-        cls = d < -15 ? 'lag' : d < 0 ? 'warn' : '';
-        const c = d < -15 ? 'var(--red)' : d < 0 ? 'var(--amber)' : 'var(--mint)';
-        deltaHtml = `<span class="health-delta" style="color:${c}">${d>=0?'+':''}${d}%</span>`;
-      }else{
-        deltaHtml = `<span class="health-delta" style="color:var(--text3)">—</span>`;
-      }
-      return `<div class="health-bar-row">
-        <span class="health-name" title="${tfEsc(g.title)}">${tfEsc(g.title)}</span>
-        <div class="pbar-row" style="flex:1"><div class="pbar"><div class="pbar-fill ${cls}" style="width:${p}%"></div></div>
-        <span class="pbar-pct">${p}%</span></div>
-        ${base!==null?`<span style="font-size:11px;color:var(--text3);min-width:70px;text-align:right">基准 ${base}%</span>`:'<span style="min-width:70px"></span>'}
-        ${deltaHtml}
+  const now = new Date();
+  const todayStr = now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+  const dateOf = s => String(s||'').slice(0,10);
+
+  /* 内联 SVG 图标（不用 emoji） */
+  const svgCheck = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+  const svgClock = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+  const svgHistory = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><polyline points="12 7 12 12 15 15"/></svg>';
+  const svgCalendar = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+
+  /* ---- L1 · KPI 条 ---- */
+  const dueToday = openTodos.filter(t=>dateOf(t.deadline)===todayStr).length;
+  const doneToday = todos.filter(t=>t.done && dateOf(t.completedAt)===todayStr).length;
+  const riskN = overdue.length, soonN = soon.length;
+  const baseGoals = goals.map(g=>({ g: g, p: tfGoalProgress(g.id), base: tfTimeBaseline(g.year) })).filter(x=>x.base!==null);
+  const okN = baseGoals.filter(x=>x.p>=x.base).length;
+  const lagN = baseGoals.length - okN;
+  const week = [];
+  for(let i=6;i>=0;i--){
+    const d = new Date(now); d.setDate(d.getDate()-i);
+    const ds = d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+    week.push(todos.filter(t=>t.done && dateOf(t.completedAt)===ds).length);
+  }
+  const wkMax = Math.max.apply(null, week.concat([1]));
+  const wkTotal = week.reduce((a,b)=>a+b,0);
+
+  let kpiRisk;
+  if(riskN>0){
+    kpiRisk = `<div class="dash-kpi"><div class="dash-kpi-label">临期与逾期</div><div class="dash-kpi-num" style="color:var(--red)">${riskN}</div><div class="dash-kpi-sub">逾期 ${riskN} · 临期 ${soonN}</div></div>`;
+  }else if(soonN>0){
+    kpiRisk = `<div class="dash-kpi"><div class="dash-kpi-label">临期与逾期</div><div class="dash-kpi-num" style="color:var(--amber)">${soonN}</div><div class="dash-kpi-sub">临期 ${soonN}</div></div>`;
+  }else{
+    kpiRisk = `<div class="dash-kpi"><div class="dash-kpi-label">临期与逾期</div><div class="dash-kpi-ok">${svgCheck}<span>无风险</span></div></div>`;
+  }
+  document.getElementById('dashKpiStrip').innerHTML = [
+    `<div class="dash-kpi"><div class="dash-kpi-label">今日待办</div><div class="dash-kpi-num" style="color:var(--blue)">${dueToday}</div><div class="dash-kpi-sub">已完成 ${doneToday}</div></div>`,
+    kpiRisk,
+    `<div class="dash-kpi"><div class="dash-kpi-label">年度目标健康度</div><div class="dash-kpi-num" style="color:var(--primary)">${okN}</div><div class="dash-kpi-sub">达标 ${okN} · 落后 ${lagN}</div></div>`,
+    `<div class="dash-kpi"><div class="dash-kpi-label">本周完成趋势</div><div class="dash-kpi-bars" role="img" aria-label="本周完成${wkTotal}件，最高${wkMax}件">${week.map(v=>`<i style="height:${Math.round(v/wkMax*24)}px"></i>`).join('')}</div><div class="dash-kpi-sub">本周完成 ${wkTotal} 件</div></div>`
+  ].join('');
+
+  /* ---- L2 左 · 主卡：圆环 + bullet bars ---- */
+  const ringBox = document.getElementById('dashGoalMain');
+  if(!goals.length){
+    ringBox.innerHTML = `<div class="dash-empty">${svgCalendar}<div>暂无年度目标</div></div>`;
+  }else{
+    const total = baseGoals.length || goals.length;
+    const pct = total ? Math.round(okN/total*100) : 0;
+    const timePct = tfTimeBaseline(now.getFullYear());
+    const C = 2*Math.PI*29;
+    let dAvg = null;
+    if(baseGoals.length) dAvg = Math.round(baseGoals.reduce((s,x)=>s+(x.p-x.base),0)/baseGoals.length);
+    const avgDeltaHtml = dAvg===null ? `<span class="dash-delta flat">与进度持平</span>`
+      : dAvg>0 ? `<span class="dash-delta up">▲ 提前 ${dAvg}%</span>`
+      : dAvg<0 ? `<span class="dash-delta down">▼ 落后 ${Math.abs(dAvg)}%</span>`
+      : `<span class="dash-delta flat">与进度持平</span>`;
+    ringBox.innerHTML = `
+      <div class="dash-ring-row">
+        <svg class="dash-ring" viewBox="0 0 64 64" role="img" aria-label="${goals.length}个年度目标，${okN}个达标，达标率${pct}%，按时间进度${timePct===null?0:timePct}%">
+          <circle cx="32" cy="32" r="29" fill="none" stroke="var(--ring-track)" stroke-width="6"/>
+          <circle cx="32" cy="32" r="29" fill="none" stroke="var(--primary)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(pct/100*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/>
+          <text x="32" y="37" text-anchor="middle" class="dash-ring-num">${okN}/${total}</text>
+        </svg>
+        <div class="dash-ring-side">
+          <div class="dash-ring-title">达标率 ${pct}%</div>
+          ${avgDeltaHtml}
+          <div class="dash-ring-sub">时间基准 ${timePct===null?'—':timePct+'%'}</div>
+        </div>
+        <button class="dash-help-btn" type="button" data-act="dash-help" aria-label="指标说明">ⓘ</button>
+      </div>
+      <div class="dash-help-row" id="dashHelpRow" style="display:none">基准 = 当年时间已流逝百分比；▼落后超过 15% 重点关注</div>
+      <div class="dash-bullets">
+        ${goals.map(g=>{
+          const p = tfGoalProgress(g.id);
+          const base = tfTimeBaseline(g.year);
+          const d = base===null ? null : p-base;
+          let delta;
+          if(d===null) delta = `<span class="dash-delta flat">—</span>`;
+          else if(d>0) delta = `<span class="dash-delta up">▲ 提前 ${d}%</span>`;
+          else if(d<0) delta = `<span class="dash-delta down">▼ 落后 ${Math.abs(d)}%</span>`;
+          else delta = `<span class="dash-delta flat">持平</span>`;
+          return `<div class="dash-bullet${d!==null&&d<=-15?' lag':''}">
+            <div class="dash-bullet-head">
+              <span class="dash-bullet-name" title="${tfEsc(g.title)}">${tfEsc(g.title)}</span>
+              ${d!==null&&d<=-15?'<span class="dash-lag-tag">落后</span>':''}
+              ${delta}
+            </div>
+            <div class="dash-bullet-track"><i style="width:${p}%"></i>${base!==null?`<b style="left:${base}%"></b>`:''}</div>
+          </div>`;
+        }).join('')}
       </div>`;
-    }).join('') + `<div style="font-size:11px;color:var(--text3);margin-top:10px">基准 = 当年时间已流逝百分比；落后 15% 以上标红预警</div>`;
   }
 
-  /* 临期/逾期 */
-  const alerts = [...overdue, ...openTodos.filter(tfIsSoon)]
-    .sort((a,b)=>new Date(a.deadline)-new Date(b.deadline)).slice(0,7);
-  document.getElementById('tfAlertList').innerHTML = alerts.length ? alerts.map(t=>`
-    <div class="mini-item">
-      <span class="dot" style="background:${tfIsOverdue(t)?'var(--red)':'var(--amber)'}"></span>
-      <span class="t">${tfEsc(t.title)}</span>
-      <span class="tag ${tfIsOverdue(t)?'red':'amber'}">${tfIsOverdue(t)?'已逾期':'临期'}</span>
-      <span class="d">${tfFmtDT(t.deadline)}</span>
-    </div>`).join('') : `<div class="empty">没有临期或逾期的任务</div>`;
+  /* ---- L2 左 · 打卡计划子分区（只读聚合，不写库） ---- */
+  let planHtml = '';
+  try{
+    const auto = tfPlanAutoGoals();
+    if(!auto.length){
+      planHtml = `<div class="dash-empty small">${svgCalendar}<div>暂无打卡计划目标</div></div>`;
+    }else{
+      const qAgg = {}, mAgg = {};
+      auto.forEach(a=>{
+        a.quarters.forEach(q=>{ if(!qAgg[q.q]) qAgg[q.q] = { q: q.q, done: 0, tot: 0 }; qAgg[q.q].done += q.done; qAgg[q.q].tot += q.tot; });
+        a.months.forEach(m=>{ if(!mAgg[m.ym]) mAgg[m.ym] = { ym: m.ym, done: 0, tot: 0 }; mAgg[m.ym].done += m.done; mAgg[m.ym].tot += m.tot; });
+      });
+      const qs = Object.keys(qAgg).sort((a,b)=>a-b).map(k=>qAgg[k]);
+      const ms = Object.keys(mAgg).sort().map(k=>mAgg[k]).slice(-3);
+      planHtml = qs.map(q=>{
+        const p = q.tot ? Math.round(q.done/q.tot*100) : 0;
+        return `<div class="dash-q-row"><span class="dash-q-name">Q${q.q}</span><span class="dash-q-stat">已完成 ${q.done}/共 ${q.tot}</span><div class="dash-bullet-track slim"><i style="width:${p}%"></i></div></div>`;
+      }).join('')
+      + ms.map(m=>{
+        const p = m.tot ? Math.round(m.done/m.tot*100) : 0;
+        return `<div class="dash-m-row"><span class="dash-m-name">${m.ym}</span><span class="dash-m-stat">${m.done}/${m.tot}</span><div class="dash-bullet-track slim"><i style="width:${p}%"></i></div></div>`;
+      }).join('');
+    }
+  }catch(e){ planHtml = `<div class="dash-empty small"><div>暂无打卡计划目标</div></div>`; }
+  document.getElementById('dashPlanList').innerHTML = planHtml;
 
-  /* 即将截止 */
+  /* ---- L2 右 · 风险卡 ---- */
+  const badge = document.getElementById('dashRiskBadge');
+  const riskItems = [...overdue, ...soon]
+    .sort((a,b)=>new Date(a.deadline)-new Date(b.deadline));
+  if(badge){
+    if(riskItems.length){ badge.style.display = ''; badge.textContent = riskItems.length; }
+    else badge.style.display = 'none';
+  }
+  document.getElementById('dashRiskList').innerHTML = riskItems.length
+    ? riskItems.slice(0,7).map(t=>{
+        const od = tfIsOverdue(t);
+        return `<div class="dash-risk-item ${od?'late':'warn'}">
+          <span class="dash-risk-name">${tfEsc(t.title)}</span>
+          <span class="dash-risk-tag">${od?'已逾期':'临期'}</span>
+          <span class="dash-risk-time">${tfFmtDT(t.deadline)}</span>
+        </div>`;
+      }).join('')
+    + (riskItems.length>7 ? `<div class="dash-risk-more">+${riskItems.length-7} 更多</div>` : '')
+    : `<div class="dash-risk-ok">${svgCheck}<span>无风险</span></div>`;
+
+  /* ---- L3 左 · 即将截止 ---- */
   const upcoming = openTodos.filter(t=>t.deadline)
-    .sort((a,b)=>new Date(a.deadline)-new Date(b.deadline)).slice(0,6);
-  document.getElementById('tfUpcomingList').innerHTML = upcoming.length ? upcoming.map(t=>`
-    <div class="mini-item">
-      <span class="dot" style="background:var(--${tfPriTag(t.priority)==='gray'?'text3':tfPriTag(t.priority)})"></span>
-      <span class="t">${tfEsc(t.title)}</span>
-      <span class="d">${tfFmtDT(t.deadline)}</span>
-    </div>`).join('') : `<div class="empty">暂无待办任务</div>`;
+    .sort((a,b)=>new Date(a.deadline)-new Date(b.deadline));
+  document.getElementById('dashUpcomingList').innerHTML = upcoming.length
+    ? upcoming.slice(0,6).map(t=>{
+        let tag;
+        if(tfIsOverdue(t)) tag = '已逾期';
+        else{
+          const days = Math.ceil((new Date(t.deadline)-now)/86400000);
+          tag = days<=0 ? '今天' : days===1 ? '明天' : days+' 天后';
+        }
+        return `<div class="dash-up-row">
+          <span class="dash-up-name">${tfEsc(t.title)}</span>
+          <span class="dash-up-tag">${tag}</span>
+          <span class="dash-up-time">${tfFmtDT(t.deadline)}</span>
+        </div>`;
+      }).join('')
+    : `<div class="dash-empty small">${svgClock}<div>暂无即将截止的任务</div></div>`;
 
-  /* 最近操作 */
-  document.getElementById('tfRecentLogList').innerHTML = TFDB().logs.slice(0,6).map(l=>`
-    <div class="mini-item">
-      <span class="tag ${tfLogTagColor(l.type)}" style="min-width:58px;justify-content:center">${TF_LOG_LABEL[l.type]}</span>
-      <span class="t">${tfEsc(l.action)}：${tfEsc(l.detail)}</span>
-      <span class="d" title="${tfFmtDT(l.ts)}">${tfFmtHM(l.ts)}</span>
-    </div>`).join('') || `<div class="empty">暂无操作记录</div>`;
+  /* ---- L3 右 · 最近操作 ---- */
+  const logs = db.logs.slice(0,6);
+  document.getElementById('dashRecentList').innerHTML = logs.length
+    ? logs.map(l=>`<div class="dash-log-row">
+        <i class="dash-log-dot" style="background:var(--${tfLogTagColor(l.type)})"></i>
+        <span class="dash-log-type">${TF_LOG_LABEL[l.type]||'系统'}</span>
+        <span class="dash-log-text">${tfEsc(l.action)}：${tfEsc(l.detail)}</span>
+        <span class="dash-log-time" title="${tfFmtDT(l.ts)}">${tfFmtHM(l.ts)}</span>
+      </div>`).join('')
+    : `<div class="dash-empty small">${svgHistory}<div>最近没有操作记录</div></div>`;
 }
 function tfLogTagColor(t){ return {add:'mint',edit:'amber',status:'blue',del:'red',sys:'purple'}[t]; }
 
