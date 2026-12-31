@@ -6547,15 +6547,26 @@ function tfPlanAutoGoals(){
     try{ seq = seqOf(it); }catch(e){ return null; }
     if(!seq || !seq.length) return null;
     let done = 0, mDone = 0, mTot = 0, nTot = 0, last = '';
+    const qMap = {}, monMap = {};
     seq.forEach(function(e){
-      if(isChecked(it, e.date)) done++;
-      if(e.date.slice(0, 7) === ym){ mTot++; if(isChecked(it, e.date)) mDone++; }
+      const hit = isChecked(it, e.date);
+      if(hit) done++;
+      if(e.date.slice(0, 7) === ym){ mTot++; if(hit) mDone++; }
       if(e.date.slice(0, 7) === nym) nTot++;
       if(e.date > last) last = e.date;
+      const mk = e.date.slice(0, 7);
+      const qn = Math.floor((parseInt(e.date.slice(5, 7), 10) - 1) / 3) + 1;
+      if(!qMap[qn]) qMap[qn] = { q: qn, tot: 0, done: 0 };
+      qMap[qn].tot++; if(hit) qMap[qn].done++;
+      if(!monMap[mk]) monMap[mk] = { ym: mk, tot: 0, done: 0 };
+      monMap[mk].tot++; if(hit) monMap[mk].done++;
     });
     const total = seq.length;
+    const quarters = Object.keys(qMap).sort(function(a, b){ return a - b; }).map(function(k){ return qMap[k]; });
+    const months = Object.keys(monMap).sort().map(function(k){ return monMap[k]; });
     return { it: it, done: done, total: total, pct: Math.round(done / total * 100), last: last,
       mDone: mDone, mTot: mTot, nTot: nTot, active: done < total,
+      quarters: quarters, months: months,
       color: (META[it] && META[it].color) || '#16a34a' };
   }).filter(Boolean);
 }
@@ -6564,12 +6575,37 @@ function tfRenderAutoGoals(){
   if(!box) return;
   const auto = tfPlanAutoGoals();
   if(!auto.length){ box.innerHTML = ''; return; }
-  box.innerHTML = '<div class="auto-goal-hd"><span class="auto-goal-title">打卡计划目标</span><span class="tag mint">自动同步</span><span class="auto-goal-sub">进度实时联动打卡记录，无需手动维护</span></div>'
+  box.innerHTML = '<div class="auto-goal-hd"><span class="auto-goal-title">打卡计划目标</span><span class="tag mint">自动同步</span><span class="auto-goal-sub">进度实时联动打卡记录，无需手动维护 · 点卡片展开季度/月度</span></div>'
     + auto.map(function(a){
       const rem = a.total - a.done;
       const color = a.color.startsWith('#') ? a.color : ('#' + a.color);
-      return '<div class="goal-card open auto-goal" style="border-left-color:' + color + '">'
-        + '<div class="goal-head" style="cursor:default">'
+      const qHtml = a.quarters.map(function(q){
+        const qp = q.tot ? Math.round(q.done / q.tot * 100) : 0;
+        const mHtml = a.months.filter(function(m){
+          const mm = parseInt(m.ym.slice(5, 7), 10);
+          return Math.floor((mm - 1) / 3) + 1 === q.q;
+        }).map(function(m){
+          const mp = m.tot ? Math.round(m.done / m.tot * 100) : 0;
+          return '<div class="m-row">'
+            + '<span class="m-name">' + m.ym.slice(5) + ' 月</span>'
+            + '<span class="m-title">' + m.done + '/' + m.tot + ' 项'
+              + (m.done === m.tot && m.tot ? '<span class="tag mint" style="margin-left:6px">已完成</span>' : '')
+            + '</span>'
+            + '<span class="m-status" style="width:auto;flex:1;min-width:90px"><div class="pbar-row"><div class="pbar"><div class="pbar-fill" style="width:' + mp + '%"></div></div><span class="pbar-pct">' + mp + '%</span></div></span>'
+            + '</div>';
+        }).join('');
+        return '<div class="q-block">'
+          + '<div class="q-head">'
+            + '<span class="q-title">Q' + q.q + '</span>'
+            + '<span class="pbar-pct" style="flex-shrink:0">' + q.done + '/' + q.tot + ' 项</span>'
+            + '<div class="q-prog pbar-row" style="flex:1;min-width:100px"><div class="pbar"><div class="pbar-fill" style="width:' + qp + '%"></div></div><span class="pbar-pct">' + qp + '%</span></div>'
+          + '</div>'
+          + (mHtml ? '<div class="q-months">' + mHtml + '</div>' : '<div class="q-empty">该季度暂无安排</div>')
+        + '</div>';
+      }).join('');
+      return '<div class="goal-card auto-goal" data-ag="' + tfEsc(a.it) + '" style="border-left-color:' + color + '">'
+        + '<div class="goal-head" onclick="tfToggleAutoGoal(\'' + tfEsc(a.it) + '\')">'
+          + '<svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>'
           + '<div class="goal-info">'
             + '<div class="goal-title"><span class="badge" style="background:' + color + '">' + tfEsc(a.it.slice(0, 2)) + '</span>' + tfEsc(a.it)
               + (a.active ? '' : '<span class="tag blue">已全部完成</span>')
@@ -6586,6 +6622,7 @@ function tfRenderAutoGoals(){
             + '<div class="pbar-row"><div class="pbar"><div class="pbar-fill" style="width:' + a.pct + '%"></div></div></div>'
           + '</div>'
         + '</div>'
+        + '<div class="goal-body">' + (qHtml || '<div class="q-empty" style="padding:14px 0">暂无季度/月度安排</div>') + '</div>'
       + '</div>';
     }).join('');
 }
@@ -6672,6 +6709,10 @@ function tfRenderGoals(){
 }
 function tfToggleGoalCard(id){
   document.querySelector(`.goal-card[data-gid="${id}"]`).classList.toggle('open');
+}
+function tfToggleAutoGoal(it){
+  const el = document.querySelector(`.goal-card.auto-goal[data-ag="${it}"]`);
+  if(el) el.classList.toggle('open');
 }
 function tfOpenQuarterPicker(goalId){
   const existing = TFDB().quarters.filter(q=>q.goalId===goalId && !q.deleted).map(q=>q.q);
