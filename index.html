@@ -6610,6 +6610,23 @@ function tfNow(){ return new Date().toISOString(); }
 
 /* ---------- 日志 ---------- */
 const TF_LOG_LABEL = { add:'新增', edit:'修改', status:'状态/进度', del:'删除', sys:'系统' };
+function tfLogsNormalize(logs){
+  // 清理历史重复：同 type/action/detail 连续出现（间隔 < 30s）合并为一条并计数，避免旧数据里连点刷屏
+  const arr = logs || [];
+  const out = [];
+  for(let i=0;i<arr.length;i++){
+    const cur = arr[i];
+    const prev = out[out.length-1];
+    if(prev && cur && cur.type===prev.type && cur.action===prev.action && cur.detail===prev.detail
+       && Math.abs(new Date(cur.ts).getTime() - new Date(prev.ts).getTime()) < 30000){
+      prev.ts = prev.ts > cur.ts ? prev.ts : cur.ts;
+      prev.dup = (prev.dup||1) + (cur.dup||1);
+      continue;
+    }
+    out.push(cur);
+  }
+  return out;
+}
 function tfLog(type, action, detail){
   const db = TFDB();
   const d = detail||'';
@@ -7762,6 +7779,8 @@ function tfUpdateLogCounts(){
 function tfRenderLogs(){
   const F = (typeof TF_LOG_FILTER==='string' && TF_LOG_FILTER) || 'all';
   const Q = (TF_LOG_QUERY||'').trim().toLowerCase();
+  // 首次渲染时归一化历史日志（合并连点重复）
+  if(!TFDB()._logsNorm){ TFDB()._logsNorm = 1; TFDB().logs = tfLogsNormalize(TFDB().logs); }
   const all = TFDB().logs;
   let list = all;
   if(F!=='all') list = list.filter(l=>l.type===F);
