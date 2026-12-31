@@ -6073,7 +6073,6 @@ function tfSaveGoal(){
     const old = g.title;
     g.title = title; g.year = year; g.desc = desc;
     tfLog('edit','修改年度目标', `「${old}」更新为「${title}」（${year}）`);
-    tfToast('目标已更新');
   }else{
     const g = { id:tfUid(), title, year, desc, createdAt:tfNow(), deleted:false, deletedAt:null };
     TFDB().goals.push(g);
@@ -6084,8 +6083,9 @@ function tfSaveGoal(){
       }
       tfLog('add','拆分季度任务', `「${title}」自动拆分为 Q1–Q4`);
     }
-    tfToast('年度目标已创建');
   }
+  tfSave(); tfCloseModal('tfGoalModal'); tfRenderAll();
+  tfToast(TF_EDIT_GOAL ? '目标已更新' : '年度目标已创建');
 }
 function tfDeleteGoal(id){
   const g = TFDB().goals.find(x=>x.id===id);
