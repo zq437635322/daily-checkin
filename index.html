@@ -577,6 +577,14 @@ body.mode-mobile #view-habit .tf-nav .tf-chip:not([data-tfpage="todos"]){display
 .wheat .wc{width:18px;height:18px;border-radius:5px;background:#e6ddd0}
 .wheat .wc.on{background:var(--primary)}
 .wheat .wc.today{border:2px solid var(--text);box-sizing:border-box}
+/* ===== 写作 · 本周统计条（连续天数 + 本周方块，按自然周清零） ===== */
+.wkstat{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 4px}
+.wkstat-cont{display:inline-flex;align-items:center;gap:4px;background:#fff2e0;color:#c07a1e;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:700;border-radius:999px;padding:5px 13px;line-height:1;white-space:nowrap}
+.wkstat-blocks{display:inline-flex;align-items:center;gap:6px}
+.wkstat-blk{width:16px;height:16px;border-radius:4px;background:#e8ecf5;flex:none;box-sizing:border-box;transition:background .15s}
+.wkstat-blk.on{background:#16a34a}
+.wkstat-blk.today{border:1.5px solid #2b2b3a}
+.wkstat-note{font-size:11.5px;color:var(--muted)}
 /* ===== 墨耕 · 构思工具 / 学习中心 ===== */
 .wsub{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 16px}
 .wsub button{flex:none;padding:7px 15px;border:1px solid var(--line);background:#ffffff;color:var(--text);border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;transition:.15s}
@@ -980,6 +988,8 @@ body.mode-pc #view-habit .todo-group .icon-btn{width:24px;height:24px}
 #view-habit .auto-goal-meta b{color:var(--tf-text2);font-weight:600}
 #view-habit .auto-goal-meta .ag-done{color:var(--mint);font-weight:600}
 @media(max-width:640px){#view-habit .auto-goal .goal-head{flex-wrap:wrap}#view-habit .auto-goal-prog .goal-prog{width:100%}}
+#view-habit .tf-todo-seg{flex-shrink:0}
+#view-habit .tf-todo-seg .seg-item{padding:5px 12px;font-size:12.5px}
 </style>
 <style id="pcProtoCss">
 /* ==================================================================
@@ -1413,6 +1423,11 @@ body.mode-mobile #view-wiki #kbDocTitle{background:#f6f7f9;color:var(--muted);cu
     <!-- ===== 待办清单 ===== -->
     <section class="page active" id="tfPage-todos">
       <div class="todo-toolbar">
+        <div class="seg tf-todo-seg">
+          <div class="seg-item active" data-todoview="day">按日</div>
+          <div class="seg-item" data-todoview="month">按月</div>
+          <div class="seg-item" data-todoview="year">按年</div>
+        </div>
         <input type="search" id="tfTodoSearch" placeholder="搜索待办…" oninput="tfRenderTodos()">
         <select id="tfTodoStatusFilter" onchange="tfRenderTodos()">
           <option value="all">全部状态</option>
@@ -4352,7 +4367,29 @@ function renderWritingDash(){
   const el=document.getElementById("wDashExtra"); if(!el) return;
   const seq=seqOf("写作练习")||[]; let done=0; seq.forEach(function(e){ if(isChecked("写作练习",e.date)) done++; });
   const cards=[["累计字数", totalWords()],["连续写作", writingStreak()+" 天"],["已完成作业", done+" / "+seq.length],["我的作品", Object.keys(booksAll()).length+" 本"]];
-  el.innerHTML='<div class="wstat-grid">'+cards.map(function(c){return '<div class="wstat"><div class="wstat-n">'+escapeHtml(String(c[1]))+'</div><div class="wstat-l">'+escapeHtml(c[0])+'</div></div>';}).join("")+'</div>';
+  // 本周统计条：仅统计本周（自然周），本周安排几天写作任务就几个方块，完成一个变绿一个，跨周自动清空重算
+  const t=today();
+  const nowD=parse(t);
+  const monD=new Date(nowD.getTime()-((nowD.getDay()+6)%7)*86400000);   // 本周一
+  const sunD=new Date(monD.getTime()+6*86400000);                        // 本周日
+  const wkFrom=fmt(monD), wkTo=fmt(sunD);
+  const wkDays=seq.filter(function(e){ return e.date>=wkFrom && e.date<=wkTo; })
+                  .map(function(e){ return e.date; })
+                  .sort();
+  let blocks="";
+  for(let i=0;i<wkDays.length;i++){
+    const ds=wkDays[i];
+    const on=isChecked("写作练习",ds);
+    const cls="wkstat-blk"+(on?" on":"")+(ds===t?" today":"");
+    blocks+='<span class="'+cls+'" title="'+ds+(on?" · 已完成":" · 未完成")+'"></span>';
+  }
+  const wkDone=wkDays.filter(function(d){ return isChecked("写作练习",d); }).length;
+  const streak=writingStreak();
+  el.innerHTML='<div class="wstat-grid">'+cards.map(function(c){return '<div class="wstat"><div class="wstat-n">'+escapeHtml(String(c[1]))+'</div><div class="wstat-l">'+escapeHtml(c[0])+'</div></div>';}).join("")+'</div>'
+    +'<div class="wkstat"><span class="wkstat-cont">连续 '+streak+' 天</span>'
+    +(wkDays.length?('<span class="wkstat-blocks">'+blocks+'</span><span class="wkstat-note">本周 '+wkDone+' / '+wkDays.length+'</span>')
+                    :'<span class="wkstat-note">本周暂无写作任务安排</span>')
+    +'</div>';
 }
 function renderWritingTasks(){
   const el=document.getElementById("wTasks"); if(!el) return;
@@ -6648,6 +6685,7 @@ function tfOpenQuarterPicker(goalId){
 /* =====================================================
    渲染：待办
 ===================================================== */
+var TF_TODO_VIEW = 'day';
 function tfRenderTodos(){
   const kw = document.getElementById('tfTodoSearch').value.trim().toLowerCase();
   const sf = document.getElementById('tfTodoStatusFilter').value;
@@ -6666,26 +6704,46 @@ function tfRenderTodos(){
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 11l3 3 8-8"/><path d="M21 12v6a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2h11"/></svg>
     <div>没有符合条件的待办</div></div>`; return; }
 
-  // PC 端按日期分组；手机端保持原列表
-  if(document.body.classList.contains('mode-pc')){
+  // 按视图：年度 / 月度 / 按日（PC 端按日期分组；手机端保持原列表）
+  if(document.body.classList.contains('mode-pc') || TF_TODO_VIEW !== 'day'){
     const groups=[];
     const map={};
+    const curY = String(new Date().getFullYear());
+    const curM = today().slice(0,7);
     list.forEach(t=>{
-      const d = t.deadline ? t.deadline.slice(0,10) : '无截止日期';
-      if(!map[d]){ map[d]=[]; groups.push({date:d, items:map[d]}); }
-      map[d].push(t);
+      const d = t.deadline ? String(t.deadline).slice(0,10) : '';
+      let k;
+      if(TF_TODO_VIEW==='year') k = d ? d.slice(0,4) : '无截止日期';
+      else if(TF_TODO_VIEW==='month') k = d ? d.slice(0,7) : '无截止日期';
+      else k = d || '无截止日期';
+      if(!map[k]){ map[k]=[]; groups.push({key:k, items:map[k]}); }
+      map[k].push(t);
     });
+    const fmtKey = g=>{
+      const k = g.key;
+      if(k==='无截止日期') return '无截止日期';
+      if(TF_TODO_VIEW==='year') return k + ' 年';
+      if(TF_TODO_VIEW==='month'){ const m=k.match(/^(\d{4})-(\d{2})$/); return m ? m[1]+' 年 '+parseInt(m[2],10)+' 月' : k; }
+      return k===today() ? '今天' : k;
+    };
     groups.sort((a,b)=>{
-      if(a.date==='无截止日期') return 1;
-      if(b.date==='无截止日期') return -1;
-      return a.date.localeCompare(b.date);
+      if(a.key==='无截止日期') return 1;
+      if(b.key==='无截止日期') return -1;
+      // 当前月/年置顶
+      if(TF_TODO_VIEW==='month'){ if(a.key===curM) return -1; if(b.key===curM) return 1; }
+      if(TF_TODO_VIEW==='year'){ if(a.key===curY) return -1; if(b.key===curY) return 1; }
+      return a.key.localeCompare(b.key);
     });
     box.innerHTML = groups.map(g=>{
-      const label = g.date==='无截止日期' ? '无截止日期' : (g.date===today() ? '今天' : g.date);
+      const label = fmtKey(g);
+      const doneN = g.items.filter(x=>x.done).length;
+      const pct = g.items.length ? Math.round(doneN / g.items.length * 100) : 0;
+      const extra = (TF_TODO_VIEW==='year' && g.key===curY) || (TF_TODO_VIEW==='month' && g.key===curM)
+        ? '<span class="tag mint">当前</span>' : '';
       return `<div class="todo-group">
         <div class="todo-group-hd">
-          <span class="todo-group-title">${label}</span>
-          <span class="todo-group-count">${g.items.length}项</span>
+          <span class="todo-group-title">${label} ${extra}</span>
+          <span class="todo-group-count">${g.items.length}项 · ${doneN}已完成${pct?` · ${pct}%`:''}</span>
         </div>
         <div class="todo-group-body">
           ${g.items.map(t=>tfTodoItemHTML(t,'pc')).join('')}
@@ -6921,6 +6979,14 @@ document.addEventListener("keydown",function(e){
 });
 /* 「已完成」页：年 / 月 / 周 / 日 切换 */
 document.addEventListener("click",function(e){
+  const tv = e.target && e.target.closest ? e.target.closest("[data-todoview]") : null;
+  if(tv){
+    document.querySelectorAll("[data-todoview]").forEach(function(c){ c.classList.remove("active"); });
+    tv.classList.add("active");
+    TF_TODO_VIEW = tv.dataset.todoview;
+    tfRenderTodos();
+    return;
+  }
   const dv = e.target && e.target.closest ? e.target.closest("[data-doneview]") : null;
   if(dv){
     document.querySelectorAll("[data-doneview]").forEach(function(c){ c.classList.remove("active"); });
