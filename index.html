@@ -5939,8 +5939,10 @@ document.addEventListener("click",function(e){
 
 /* ---------- 底部导航栏 ---------- */
 function switchView(v){
-  // 手机端不开放「统计」「管理」，误触或深链时回退到首页
-  if(document.body.classList.contains("mode-mobile") && (v==="stats" || v==="manage")) v="home";
+  // 「统计」功能已下线：任何模式下误触、深链或残留状态都回退到首页
+  if(v==="stats") v="home";
+  // 手机端不开放「管理」，误触或深链时回退到首页
+  if(document.body.classList.contains("mode-mobile") && v==="manage") v="home";
   document.querySelectorAll(".view").forEach(function(x){ x.classList.toggle("active", x.id==="view-"+v); });
   document.querySelectorAll(".tabbar .tab").forEach(function(x){ x.classList.toggle("active", x.dataset.view===v); });
   render();
@@ -7202,10 +7204,6 @@ document.addEventListener("DOMContentLoaded",function(){
   <button class="tab" data-view="docs">
     <svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6M9 16h6"/></svg>
     <span>写作</span>
-  </button>
-  <button class="tab" data-view="stats">
-    <svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-8M21 20H3"/></svg>
-    <span>统计</span>
   </button>
   <button class="tab" data-view="wiki">
     <svg viewBox="0 0 24 24"><path d="M4 5.5C6 4 9 4 12 5.5c3-1.5 6-1.5 8 0v13c-2-1.5-5-1.5-8 0-3-1.5-6-1.5-8 0z"/><path d="M12 5.5v13"/></svg>
