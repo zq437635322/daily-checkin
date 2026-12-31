@@ -953,6 +953,16 @@ body.mode-pc #view-habit .todo-group .icon-btn{width:24px;height:24px}
 #view-habit .done-info{flex:1;min-width:0}
 #view-habit .done-title{font-size:14px;font-weight:600;color:var(--tf-text);margin-bottom:4px}
 #view-habit .done-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--tf-text2)}
+#view-habit .done-hero{background:var(--tf-surface);border:1px solid var(--tf-border-soft);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+#view-habit .done-hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+#view-habit .dh-cell{background:#fff;border:1px solid var(--tf-border-soft);border-radius:10px;padding:10px 12px;text-align:center}
+#view-habit .dh-num{font-size:22px;font-weight:700;color:var(--mint);line-height:1.2}
+#view-habit .dh-label{font-size:12px;color:var(--tf-text2);margin-top:2px}
+#view-habit .dh-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--tf-text2)}
+#view-habit .dh-foot b{color:var(--tf-text)}
+#view-habit .dh-streak{font-weight:700;color:var(--mint)}
+#view-habit .dh-cheer{color:var(--tf-text)}
+@media(max-width:640px){#view-habit .done-hero-stats{grid-template-columns:repeat(2,1fr)}}
 </style>
 <style id="pcProtoCss">
 /* ==================================================================
@@ -1406,11 +1416,13 @@ body.mode-mobile #view-wiki #kbDocTitle{background:#f6f7f9;color:var(--muted);cu
 
     <!-- ===== 已完成 ===== -->
     <section class="page" id="tfPage-done">
+      <div id="tfDoneHero"></div>
       <div class="done-bar">
         <div class="seg">
-          <div class="seg-item active" data-doneview="day">按日</div>
-          <div class="seg-item" data-doneview="week">按周</div>
+          <div class="seg-item" data-doneview="day">按日</div>
+          <div class="seg-item active" data-doneview="week">按周</div>
           <div class="seg-item" data-doneview="month">按月</div>
+          <div class="seg-item" data-doneview="quarter">按季</div>
           <div class="seg-item" data-doneview="year">按年</div>
         </div>
         <span class="done-sum">已完成 <b id="tfDoneCount">0</b> 项</span>
@@ -6711,7 +6723,7 @@ function tfTodoItemHTML(t,mode){
 /* =====================================================
    渲染：已完成（按 年 / 月 / 周 / 日 归档）
 ===================================================== */
-var TF_DONE_VIEW = 'day';
+var TF_DONE_VIEW = 'week';
 function tfIsoWeek(iso){
   const d = new Date(iso);
   if(isNaN(d.getTime())) return '未知';
@@ -6726,12 +6738,14 @@ function tfDoneBucket(iso, view){
   const d = (iso || '').slice(0, 10);
   if(view === 'year') return d.slice(0, 4) || '未知';
   if(view === 'month') return d.slice(0, 7) || '未知';
+  if(view === 'quarter'){ const mm = parseInt(d.slice(5, 7), 10); return (d.slice(0, 4) || '未知') + '-Q' + (mm ? Math.floor((mm - 1) / 3) + 1 : '?'); }
   if(view === 'week') return tfIsoWeek(iso) || '未知';
   return d || '未知';
 }
 function tfDoneLabel(k, view){
   if(view === 'week'){ const m = k.match(/^(\d{4})-W(\d{2})$/); return m ? (m[1] + ' 年 第 ' + parseInt(m[2], 10) + ' 周') : k; }
   if(view === 'month'){ const m = k.match(/^(\d{4})-(\d{2})$/); return m ? (m[1] + ' 年 ' + parseInt(m[2], 10) + ' 月') : k; }
+  if(view === 'quarter'){ const m = k.match(/^(\d{4})-Q(\d)$/); return m ? (m[1] + ' 年 第 ' + m[2] + ' 季度') : k; }
   if(view === 'year') return k + ' 年';
   const m = k.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   return m ? (m[1] + ' 年 ' + parseInt(m[2], 10) + ' 月 ' + parseInt(m[3], 10) + ' 日') : k;
@@ -6749,6 +6763,41 @@ function tfDoneItem(t){
     + '</div>'
   + '</div>';
 }
+function tfRenderDoneHero(done){
+  const box = document.getElementById('tfDoneHero');
+  if(!box) return;
+  const dates = new Set(done.map(function(t){ return (t.completedAt || '').slice(0, 10); }));
+  const inRange = function(a, b){ let n = 0; done.forEach(function(t){ const d = (t.completedAt || '').slice(0, 10); if(d >= a && d <= b) n++; }); return n; };
+  const now = new Date();
+  const p = n => String(n).padStart(2, '0');
+  const today = now.getFullYear() + '-' + p(now.getMonth() + 1) + '-' + p(now.getDate());
+  const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const wkStart = monday.getFullYear() + '-' + p(monday.getMonth() + 1) + '-' + p(monday.getDate());
+  const qStart = now.getFullYear() + '-' + p(Math.floor(now.getMonth() / 3) * 3 + 1) + '-01';
+  const stats = [
+    ['本周', inRange(wkStart, today)],
+    ['本月', inRange(today.slice(0, 7) + '-01', today)],
+    ['本季', inRange(qStart, today)],
+    ['今年', inRange(today.slice(0, 4) + '-01-01', today)]
+  ];
+  let streak = 0;
+  const cur = new Date(now);
+  if(!dates.has(today)) cur.setDate(cur.getDate() - 1);
+  while(streak < 999 && dates.has(cur.getFullYear() + '-' + p(cur.getMonth() + 1) + '-' + p(cur.getDate()))){
+    streak++;
+    cur.setDate(cur.getDate() - 1);
+  }
+  const total = done.length;
+  let cheer;
+  if(!total){ cheer = '完成第一件任务后，这里会开始记录你的成就'; }
+  else if(streak >= 2){ cheer = '保持这个节奏，成就正在累积'; }
+  else if(stats[0][1] > 0){ cheer = '本周已完成 ' + stats[0][1] + ' 件，继续保持'; }
+  else { cheer = '这周还没记录，从一件小事开始吧'; }
+  box.innerHTML = '<div class="done-hero">'
+    + '<div class="done-hero-stats">' + stats.map(function(s){ return '<div class="dh-cell"><div class="dh-num">' + s[1] + '</div><div class="dh-label">' + s[0] + '</div></div>'; }).join('') + '</div>'
+    + '<div class="dh-foot"><span>累计完成 <b>' + total + '</b> 件' + (streak >= 1 ? ' · <span class="dh-streak">连续 ' + streak + ' 天</span>' : '') + '</span><span class="dh-cheer">' + cheer + '</span></div>'
+  + '</div>';
+}
 function tfRenderDone(){
   const db = TFDB();
   const done = db.todos.filter(function(t){ return t.done && t.completedAt; })
@@ -6757,8 +6806,9 @@ function tfRenderDone(){
   if(cnt) cnt.textContent = done.length;
   const list = document.getElementById('tfDoneList');
   if(!list) return;
+  tfRenderDoneHero(done);
   if(!done.length){
-    list.innerHTML = '<div class="empty">还没有已完成的任务。在「待办清单」中勾选完成，这里会按 年 / 月 / 周 / 日 自动归档。</div>';
+    list.innerHTML = '<div class="empty">还没有已完成的任务。在「待办清单」中勾选完成，这里会按 周 / 月 / 季 / 年 自动归档。</div>';
     return;
   }
   const map = new Map();
