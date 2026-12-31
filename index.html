@@ -966,8 +966,20 @@ body.mode-pc #view-habit .todo-group .icon-btn{width:24px;height:24px}
 #view-habit .auto-goal-title{font-weight:700;font-size:15px;color:var(--tf-text)}
 #view-habit .auto-goal-sub{font-size:12px;color:var(--tf-text2)}
 #view-habit .auto-goal{margin-bottom:12px}
-#view-habit .auto-goal .goal-head{padding:14px 16px}
-@media(max-width:640px){#view-habit .auto-goal .goal-head{flex-wrap:wrap}}
+#view-habit .auto-goal .goal-head{padding:14px 16px;gap:14px;border-left:4px solid var(--tf-border-soft)}
+#view-habit .auto-goal .goal-info{min-width:0}
+#view-habit .auto-goal .goal-title{font-size:15px;gap:8px}
+#view-habit .auto-goal-prog{display:flex;flex-direction:column;gap:6px}
+#view-habit .auto-goal-prog-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#view-habit .auto-goal-pct{font-size:20px;font-weight:700;color:var(--mint);line-height:1}
+#view-habit .auto-goal-pct small{font-size:12px;font-weight:400;color:var(--tf-text3);margin-left:2px}
+#view-habit .auto-goal-prog .pbar{height:8px;border-radius:4px}
+#view-habit .auto-goal-prog .pbar-fill{background:var(--mint)}
+#view-habit .auto-goal-prog .goal-prog{width:220px}
+#view-habit .auto-goal-meta{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--tf-text3)}
+#view-habit .auto-goal-meta b{color:var(--tf-text2);font-weight:600}
+#view-habit .auto-goal-meta .ag-done{color:var(--mint);font-weight:600}
+@media(max-width:640px){#view-habit .auto-goal .goal-head{flex-wrap:wrap}#view-habit .auto-goal-prog .goal-prog{width:100%}}
 </style>
 <style id="pcProtoCss">
 /* ==================================================================
@@ -2184,16 +2196,12 @@ function syncFitness(allowSave){
   return need;
 }
 
-/* ================= 工作日作息（内容 = 「日常保健」2 项） =================
-   工作日真正要做的就是这 2 次组合动作：
-       10:58 抚平眼纹 · 眼保健操 · 活动肩颈 /
-       17:30 抚平眼纹 · 眼保健操 · 活动肩颈
-   规则：只要是工作日（周一~周五，含调休补班；不含法定假日）就显示，与「锻炼」当天是否排训练无关。
-
-   ⚠️ 数据唯一真相源 = 「日常保健」模块：勾选键沿用 HEALTH_SLOTS[].key，记录存 RECORDS.health，
-      勾一处两处同步；2 项全勾 → 自动完成当日「日常保健」打卡（setHealth → syncHealthChecked）。
-      因此 WORKDAY_ROUTINE 必须定义在 HEALTH_SLOTS 之后（见下方「日常保健」区块末尾），
-      这里只保留调用方函数。 */
+/* ================= 锻炼子项：日常保健 2 项 =================
+   「日常保健」不是独立打卡类型，而是「锻炼」条目内的子项：
+      有锻炼就有它，没有锻炼就没有它，随锻炼一起出现在每日锻炼卡片内。
+   2 次组合动作：10:58 / 17:30 抚平眼纹 · 眼保健操 · 活动肩颈
+   勾选键沿用 HEALTH_SLOTS[].key，记录存 RECORDS.health，不做独立统计、不写独立完成标记。
+   WORKDAY_ROUTINE 定义必须晚于 HEALTH_SLOTS（见下方区块末尾），这里只保留调用方函数。 */
 function isWorkday(ds){
   if(isHolidayDate(ds)) return false;                 // 法定假日休息
   const d=new Date(ds+"T00:00:00"); const dow=d.getDay();
@@ -2220,9 +2228,7 @@ function renderWorkdayItemsHTML(ds){
 function renderWorkdayItemsBlock(it,ds,noHead){
   const t=ds||today();
   const total=HEALTH_SLOTS.length, done=healthDoneCount(t);
-  /* 标题随日期变：工作日沿用「工作日作息 · 日常保健」，周末/节假日叫「日常保健 · 2 项」
-     （「日常保健」已并入锻炼卡，首页不再单独出卡 —— 2026-10-27） */
-  const ttl=(isWorkday(t)?"工作日作息 · 日常保健":"日常保健 · "+total+" 项");
+  const ttl="日常保健 · "+total+" 项（锻炼子项）";
   const allOn=(done>=total);
   const head=noHead?"":('<div class="wd-embedded-h"><span class="badge" style="background:'+META[it].color+'">'+META[it].short+'</span>'
     +'<span class="wd-eh-title">'+ttl+'</span>'
@@ -2233,8 +2239,8 @@ function renderWorkdayItemsBlock(it,ds,noHead){
     +head
     +'<div class="wd-list" style="margin-top:'+(noHead?2:8)+'px">'+renderWorkdayItemsHTML(t)+'</div></div>';
 }
-/* 注：原「工作日没有锻炼计划 → 整卡用 renderWorkdayCardForItem」已删除（2026-10-27）：
-   现在锻炼卡无论当天有没有训练，都在卡内嵌 renderWorkdayItemsBlock，逻辑统一一处。 */
+/* 注：仅当天有锻炼条目时才在锻炼卡内嵌 renderWorkdayItemsBlock（有锻炼就有、无锻炼就没有），
+   不做独立卡片、不做独立统计。 */
 // 首屏排班已推迟到 SMAP 定义之后执行（见下方）
 
 
@@ -2429,11 +2435,9 @@ function syncExam(allowSave){
   return need;
 }
 
-/* ================= 日常保健排班（每天 2 次，每次含抚平眼纹 + 眼保健操 + 活动肩颈） =================
-   机制：① 每天都排（含周末与法定节假日），每天 1 条计划项，项内含 2 个时段子动作
-        ② 2 个子动作各自勾选（存 RECORDS.health[日期][时段]），2 项全完成 → 当日自动打卡完成
-        ③ 不参与每日上限竞争（碎片动作，不挤占锻炼 / 写作的名额）
-        ④ 钉钉健康提醒只做提示，完成以本页勾选为准
+/* ================= 锻炼子项 · 日常保健（2 次组合动作，非独立打卡类型） =================
+   HEALTH_SLOTS = 锻炼卡内嵌的 2 个日常保健子动作：10:58 / 17:30，各含抚平眼纹+眼保健操+活动肩颈。
+   勾选存 RECORDS.health[日期][时段key]；随锻炼卡片出现，不做独立排班/独立统计/独立完成标记。
    ============================================================================================ */
 const HEALTH_SLOTS = [
   {key:"health-am", time:"10:58", name:"抚平眼纹 · 眼保健操 · 活动肩颈", purpose:"上午舒缓眼周、护眼并缓解肩颈僵硬",
@@ -2497,24 +2501,17 @@ function hlRec(ds){ if(!RECORDS.health) RECORDS.health={}; if(!RECORDS.health[ds
 function isHealthDone(ds,key){ const o=RECORDS.health&&RECORDS.health[ds]; return !!(o&&o[key]); }
 function healthDoneCount(ds){ let n=0; HEALTH_SLOTS.forEach(function(s){ if(isHealthDone(ds,s.key)) n++; }); return n; }
 function healthAllDone(ds){ return healthDoneCount(ds)===HEALTH_SLOTS.length; }
-function syncHealthChecked(ds){      // 2 项全完成 → 当日类型打卡完成；否则撤销当日完成标记
-  if(!RECORDS["日常保健"]) RECORDS["日常保健"]={};
-  const all=healthAllDone(ds);
-  if(all && !RECORDS["日常保健"][ds]) RECORDS["日常保健"][ds]={ts:Date.now(), updated_at:new Date().toISOString(), sync_status:"pending"};
-  if(!all && RECORDS["日常保健"][ds]) delete RECORDS["日常保健"][ds];
-}
+/* 日常保健已降为「锻炼」子项：子项勾选仅存 RECORDS.health，不再写独立类型完成标记、不做独立统计 */
 function setHealth(key,ds,val){
   const o=hlRec(ds);
   if(val) o[key]=true; else delete o[key];
   if(!Object.keys(o).length) delete RECORDS.health[ds];
-  syncHealthChecked(ds);
   render();
   if(SYNC!=="nocfg") cloudSave();
 }
 function setHealthAll(ds,on){        // 一键完成 / 撤销当天全部 2 项
   if(on){ const o=hlRec(ds); HEALTH_SLOTS.forEach(function(s){ o[s.key]=true; }); }
   else { if(RECORDS.health) delete RECORDS.health[ds]; }
-  syncHealthChecked(ds);
   render();
   if(SYNC!=="nocfg") cloudSave();
 }
@@ -2540,12 +2537,11 @@ function hlToggleDetail(key,btn){
   } else { box.hidden=true; if(btn) btn.textContent='详情'; }
 }
 
-const ITEMS = ["锻炼","写作练习","软考学习","日常保健"];
+const ITEMS = ["锻炼","写作练习","软考学习"];
 const META = {
   "锻炼":{short:"锻",color:"#10b981"},
   "写作练习":{short:"写",color:"#f59e0b"},
-  "软考学习":{short:"考",color:"#6366f1"},
-  "日常保健":{short:"健",color:"#0ea5e9"}
+  "软考学习":{short:"考",color:"#6366f1"}
 };
 
 /* ================= 每日上限（跨类型协调）：非节假日 ≤2 项，节假日不限 =================
@@ -2559,7 +2555,7 @@ const META = {
 const DAILY_CAP_NORMAL = 2;
 /* 类型名 → 计划记录键（计划/排班序列存于 RECORDS.fitness / .writing / .video，
    而同名的 RECORDS["锻炼"] 等是「打卡完成标记」日期映射，二者不同，勿混用） */
-const PLAN_KEY = { "锻炼":"fitness", "写作练习":"writing", "软考学习":"exam", "日常保健":"healthPlan" };
+const PLAN_KEY = { "锻炼":"fitness", "写作练习":"writing", "软考学习":"exam" };
 function capForDate(ds){ return isHolidayDate(ds) ? Infinity : DAILY_CAP_NORMAL; }
 function reconcileDailyCap(){
   if(!RECORDS) return false;
@@ -2567,7 +2563,6 @@ function reconcileDailyCap(){
   const items = [];
   ITEMS.forEach(function(it){
     if(it==="软考学习") return;   // 软考为绝对日期计划（Excel 排课），不参与每日上限重排，也不占位计数
-    if(it==="日常保健") return;   // 日常保健每天 2 次组合动作，不占每日名额，也不挤掉锻炼 / 写作
     const rec = RECORDS[PLAN_KEY[it]];
     if(!rec || !rec.seq) return;
     rec.seq.forEach(function(e){ if(e.date >= t) items.push({ it:it, e:e }); });
@@ -2728,10 +2723,6 @@ function activeEntry(it){ const s=seqOf(it); const i=currentIdx(it); return i<s.
    若该类型全部完成或下一项在未来（date>today），返回 null（今日无安排）。 */
 function activeEntryToday(it){
   const s=seqOf(it), t=today();
-  if(it==="日常保健"){            // 日常保健每天 1 条：只取当天那条（已完成也返回，用于显示「已完成」卡片与 2 项勾选状态），漏做不累积补卡
-    for(let i=0;i<s.length;i++){ if(s[i].date===t) return s[i]; if(s[i].date>t) break; }
-    return null;
-  }
   for(let i=0;i<s.length;i++){ if(!isChecked(it,s[i].date) && !isSkipped(it,s[i].date) && s[i].date<=t) return s[i]; }
   return null;
 }
@@ -2825,13 +2816,11 @@ function warnSvg(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentC
 function summaryOf(it,e){
   if(it==="锻炼") return e.theme||"训练";
   if(it==="写作练习") return e.name||"写作任务";
-  if(it==="日常保健") return "日常保健 · 2 项";
   return e.name||e.theme||"任务";                     // 自定义打卡类型
 }
 function subOf(it,e){
   if(it==="锻炼") return [e.time,e.week].filter(Boolean).join(" · ");
   if(it==="写作练习") return [e.type,e.duration].filter(Boolean).join(" · ");
-  if(it==="日常保健") return ["每日 2 次",e.time,e.week].filter(Boolean).join(" · ");
   return [e.type,e.duration,e.week].filter(Boolean).join(" · ");   // 自定义打卡类型
 }
 function detailHtml(it,e){
@@ -2850,9 +2839,6 @@ function detailHtml(it,e){
       const ql=quizListFor(e);   // 学完即练：按当天章节匹配配套练习
       if(ql.length) rows.push(["配套练习", ql.length, "quiz", e.date]);
     }
-  } else if(it==="日常保健"){
-    rows.push(["当日任务","日常保健 · 2 次（每次含抚平眼纹+眼保健操+活动肩颈）"],["提醒时间",e.time],["动作目的",e.purpose],["预期效果",e.effect],
-      ["详细内容", HEALTH_SLOTS.map(function(s){ return s.time+" "+s.name+"\n"+s.detail; }).join("\n\n"), "pre"]);
   } else {
     rows.push(["任务名称",e.name],["任务内容",e.content,"pre"],["任务类型",e.type],
       ["建议时长",e.duration],["周计划",[e.week,e.day].filter(Boolean).join(" / ")]);
@@ -2964,10 +2950,6 @@ function homeDetailHtml(it,e){
       const ql=quizListFor(e);   // 按当天课程章节匹配配套练习（学完即练）
       if(ql.length) rows.push(["配套练习", ql.length, "quiz", e.date]);
     }
-  }
-  else if(it==="日常保健"){
-    rows.push(["动作目的",e.purpose],["提醒时间",e.time],
-      ["详细内容", HEALTH_SLOTS.map(function(s){ return s.time+" "+s.name+"\n"+s.detail; }).join("\n\n"), "pre"]);
   }
   else rows.push(["任务内容",e.content,"pre"],["建议时长",e.duration]);
   return rows.map(function(r){
@@ -3466,7 +3448,7 @@ document.getElementById("btnExportCsv").addEventListener("click",function(){
   ITEMS.forEach(function(it){ const o=RECORDS[it]||{}; Object.keys(o).forEach(function(ds){ const v=o[ds]; rows.push([it,ds,"已打卡",(v&&v.ts)?new Date(v.ts).toLocaleString("zh-CN"):""]); }); });
   if(RECORDS.habits) Object.keys(RECORDS.habits).forEach(function(id){ const o=RECORDS.habits[id]||{}; Object.keys(o).forEach(function(ds){ const v=o[ds]; rows.push(["习惯(历史)",ds,(v===true?"已完成":(v===false?"未完成":"—")),""]); }); });
   if(RECORDS.taskflow && RECORDS.taskflow.todos) RECORDS.taskflow.todos.forEach(function(x){ rows.push(["待办任务",(x.completedAt||x.deadline||"").slice(0,10),(x.deleted?"已删除":(x.done?"已完成":(tfIsOverdue(x)?"已逾期":"进行中"))),x.title+(x.category?(" #"+x.category):"")]); });
-  if(RECORDS.health) Object.keys(RECORDS.health).forEach(function(ds){ const o=RECORDS.health[ds]; if(!o) return; HEALTH_SLOTS.forEach(function(x){ if(o[x.key]) rows.push(["日常保健·子项",ds,"已完成",x.time+" "+x.name]); }); });
+  if(RECORDS.health) Object.keys(RECORDS.health).forEach(function(ds){ const o=RECORDS.health[ds]; if(!o) return; HEALTH_SLOTS.forEach(function(x){ if(o[x.key]) rows.push(["锻炼·日常保健子项",ds,"已完成",x.time+" "+x.name]); }); });
   const csv="﻿"+rows.map(function(r){return r.map(function(c){return '"'+String(c==null?"":c).replace(/"/g,'""')+'"';}).join(",");}).join("\r\n");
   const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="签到记录_"+today()+".csv"; a.click(); URL.revokeObjectURL(a.href);
@@ -3590,12 +3572,6 @@ function renderHome(){
     let html="", a=0, b=0, todayDone=0;
     ITEMS.forEach(function(it){
       a+=doneCount(it); b+=seqOf(it).length;
-      if(it==="日常保健"){
-        /* 已整体并入「锻炼」卡（2 个时段子动作），首页不再单独出卡；
-           2 项全勾即算当日完成，计入「今日完成」分子 */
-        if(healthDoneCount(t)>=HEALTH_SLOTS.length) todayDone++;
-        return;
-      }
       const te=activeEntryToday(it);   // 完成制顺延：显示第一项未完成（日期<=今天）的任务，昨天没完成则今天仍显示它
       const hk="h-"+it;                                   // 首页详情区的唯一 key
       const fitToday=(it==="锻炼")?(seqOf(it).filter(function(x){return x.date===t;})[0]||null):null;
@@ -3626,7 +3602,7 @@ function renderHome(){
         card += "<button class=\"linkbtn sm\" data-act=\"home-toggle\" data-it=\""+hk+"\" data-home-lbl=\""+hk+"\">"+(open?"收起内容":"展开内容")+"</button>"
           + "</div>"
           + mctrl;
-        if(it==="锻炼") card+=renderWorkdayItemsBlock(it,t);   // 日常保健 2 项已并入锻炼卡（每天都有，含周末/节假日）
+        if(it==="锻炼") card+=renderWorkdayItemsBlock(it,t);   // 有锻炼 → 卡内挂日常保健 2 项子项
         card+="</div>";
         html+=card;
       } else if(it==="锻炼"){
@@ -3640,7 +3616,7 @@ function renderHome(){
           + "</div>"
           + "<div class=\"tcard-b\" style=\"font-size:12px;color:var(--muted)\">"+escapeHtml(sub)+"</div>"
           + mctrl
-          + renderWorkdayItemsBlock(it,t)          // 当天没训练也照样给「日常保健」2 项
+          + (fitToday?renderWorkdayItemsBlock(it,t):"")    // 仅当天本来排了锻炼（今日训练已完成）才挂子项；无训练不挂
           + "</div>";
       } else {
         const nx=nextScheduled(it);
@@ -4752,12 +4728,10 @@ function pcvHHMM(ts){
 function pcvDurOf(it,e){
   if(e && e.duration) return String(e.duration).replace(/\s*分钟\s*/," 分钟");   // 编辑过的优先
   if(it==="锻炼"){ const m=String((e&&e.time)||"").match(/（\s*(\d+)\s*分钟/); return m?(m[1]+" 分钟"):"40 分钟"; }
-  if(it==="日常保健") return "2 次 · 每次约 8-10 分钟";
   return "—";
 }
 function pcvSlotOf(it,e){
   if(it==="锻炼") return e.time || "灵活安排";
-  if(it==="日常保健") return e.time || "09:20 / 10:58 / 14:00 / 17:30";
   return "灵活安排";
 }
 
@@ -4831,11 +4805,11 @@ function renderHomePC(){
         +'<button class="'+cls+'"'+(act?' data-act="'+act+'" data-it="'+it+'" data-ds="'+e.date+'"':' disabled')+'>'+lbl+'</button>'
         +'<button class="pcv-linkbtn" data-act="home-toggle" data-it="'+hk+'" data-home-lbl="'+hk+'">'+(open?'收起内容':'展开内容')+'</button>'
         +'</div>';
-      if(it==="锻炼") html+=renderWorkdayItemsBlock(it,t);      // 日常保健 2 项已并入锻炼卡（每天都有）
+      if(it==="锻炼") html+=renderWorkdayItemsBlock(it,t);      // 有锻炼 → 卡内挂日常保健子项
     } else if(it==="锻炼"){
       const nxf=nextScheduled(it);
       html+='<div class="pcv-task-meta">'+(fitToday?'已完成今日训练 · 已同步云端':(nxf?('下次训练 '+nxf.date):'今天没有「锻炼」的计划'))+'</div>'
-        +renderWorkdayItemsBlock(it,t);                        // 当天没训练也照样给「日常保健」2 项
+        +(fitToday?renderWorkdayItemsBlock(it,t):"");           // 仅当天本来排了锻炼才挂子项；无训练不挂
     } else {
       const nx=nextScheduled(it);
       html+='<div class="pcv-task-meta">'+(nx?('本类型已追上计划 · 下次安排 '+nx.date):('今天没有「'+escapeHtml(it)+'」的计划'))+'</div>';
@@ -5058,7 +5032,7 @@ function mgSwitch(p){
    本周网格、CSV 导出全部自动生效（它们都遍历 ITEMS）。
    ================================================================== */
 function ctDB(){ if(!RECORDS.customTypes) RECORDS.customTypes=[]; return RECORDS.customTypes; }
-const CT_BUILTIN = { "锻炼":1, "写作练习":1, "软考学习":1, "日常保健":1 };
+const CT_BUILTIN = { "锻炼":1, "写作练习":1, "软考学习":1 };
 let _ctSig = null, _ctApplied = [];
 function ctSig(){
   return JSON.stringify(ctDB().map(function(t){
@@ -5429,13 +5403,11 @@ function applyPlanMods(){
   ITEMS.forEach(function(it){
     pmSnapshot(it);
     let base;
-    if(it==="锻炼"||it==="软考学习"||it==="日常保健"){
+    if(it==="锻炼"||it==="软考学习"){
       // 锻炼：以云端排班(含生理期覆盖)为唯一真相重建，再叠加 planMod 差异，避免静态快照抹掉生理期主题
       // 软考：同样以云端排班(RECORDS.exam)为真相重建，避免 ORIG_SCHEDULE 快照与绝对日期计划脱节
-      // 日常保健：同理以云端排班(RECORDS.healthPlan)为真相重建
       if(it==="锻炼") applyFitnessPlan(RECORDS.fitness);
       else if(it==="软考学习") applyExamPlan(RECORDS.exam);
-      else if(it==="日常保健") applyHealthPlan(RECORDS.healthPlan);
       base=SCHEDULE[it]||[];
     } else {
       base=ORIG_SCHEDULE[it]||[];
@@ -5503,13 +5475,6 @@ const MG_ROW_FIELDS = {
     {k:"content",  label:"章节",     type:"input"},
     {k:"duration", label:"建议时长", type:"input"},
     {k:"day",      label:"计划日",   type:"input"}
-  ],
-  "日常保健": [
-    {k:"theme",   label:"任务名称", type:"input"},
-    {k:"time",    label:"提醒时间", type:"input"},
-    {k:"purpose", label:"动作目的", type:"input"},
-    {k:"effect",  label:"预期效果", type:"input"},
-    {k:"detail",  label:"详细内容", type:"area", h:200}
   ]
 };
 function mgRowFields(it){ return MG_ROW_FIELDS[it] || MG_ROW_FIELDS["写作练习"]; }
@@ -5587,7 +5552,6 @@ document.addEventListener("click",function(e){
   if(act==="homecheck"){
     const hd=el.dataset.ds, hit=el.dataset.it;
     if(!guardCheckDate(hd)) return;
-    if(hit==="日常保健"){ setHealthAll(hd, !isChecked(hit,hd)); return; }   // 一键完成 / 清空当天 2 项子动作
     toggle(hit, hd);
   }
   else if(act==="skip"){           // 跳过超 3 天无法补卡的过期项（不影响完成标记与历史进度）
@@ -5638,7 +5602,6 @@ document.addEventListener("click",function(e){
     const it=el.dataset.it, ds=el.dataset.ds;
     const t=today();
     if(ds>t) return;                                        // 未来计划项：网格单元格不可打卡（只能当天）
-    if(it==="日常保健"){ setHealthAll(ds, !isChecked(it,ds)); return; }   // 日常保健：整日 2 项一起完成 / 清空
     if(isChecked(it,ds)){ toggle(it, ds); return; }         // 已打卡 → 点击撤销
     if(!guardCheckDate(ds)) return;
     if(!(SMAP[it]&&SMAP[it][ds])){ alert("该事项当天没有安排任务，无需补打卡。"); return; }
@@ -6568,16 +6531,25 @@ function tfRenderAutoGoals(){
   if(!auto.length){ box.innerHTML = ''; return; }
   box.innerHTML = '<div class="auto-goal-hd"><span class="auto-goal-title">打卡计划目标</span><span class="tag mint">自动同步</span><span class="auto-goal-sub">进度实时联动打卡记录，无需手动维护</span></div>'
     + auto.map(function(a){
-      return '<div class="goal-card open auto-goal">'
+      const rem = a.total - a.done;
+      const color = a.color.startsWith('#') ? a.color : ('#' + a.color);
+      return '<div class="goal-card open auto-goal" style="border-left-color:' + color + '">'
         + '<div class="goal-head" style="cursor:default">'
           + '<div class="goal-info">'
-            + '<div class="goal-title"><span class="badge" style="background:' + a.color + '">' + tfEsc(a.it.slice(0, 2)) + '</span> ' + tfEsc(a.it)
-              + ' <span class="tag mint">自动同步</span>'
-              + (a.active ? '' : ' <span class="tag blue">已全部完成</span>')
+            + '<div class="goal-title"><span class="badge" style="background:' + color + '">' + tfEsc(a.it.slice(0, 2)) + '</span>' + tfEsc(a.it)
+              + (a.active ? '' : '<span class="tag blue">已全部完成</span>')
             + '</div>'
-            + '<div class="goal-meta">剩余 ' + (a.total - a.done) + ' 项 · 计划至 ' + a.last + ' · ' + (a.mTot ? '本月 ' + a.mDone + '/' + a.mTot + ' 项' : '本月暂无安排') + ' · ' + (a.nTot ? '下月预计 ' + a.nTot + ' 项' : '下月暂无安排') + '</div>'
+            + '<div class="auto-goal-meta">'
+              + '<span>剩余 <b>' + rem + '</b> 项</span>'
+              + '<span>计划至 <b>' + a.last + '</b></span>'
+              + '<span>本月 ' + (a.mTot ? '<b>' + a.mDone + '</b>/' + a.mTot + ' 项' : '暂无安排') + '</span>'
+              + '<span>下月预计 <b>' + a.nTot + '</b> 项</span>'
+            + '</div>'
           + '</div>'
-          + '<div class="goal-prog"><div class="pbar-row"><div class="pbar"><div class="pbar-fill" style="width:' + a.pct + '%"></div></div><span class="pbar-pct">' + a.pct + '%</span></div></div>'
+          + '<div class="auto-goal-prog">'
+            + '<div class="auto-goal-prog-top"><span class="auto-goal-pct">' + a.pct + '<small>%</small></span><span class="pbar-pct">' + a.done + '/' + a.total + '</span></div>'
+            + '<div class="pbar-row"><div class="pbar"><div class="pbar-fill" style="width:' + a.pct + '%"></div></div></div>'
+          + '</div>'
         + '</div>'
       + '</div>';
     }).join('');
