@@ -2470,6 +2470,12 @@ function syncFitness(allowSave){
       RECORDS.fitness.seq=buildFitnessSeq(PLAN_START, RECORDS.fitness.rules||FITNESS_RULES);
       RECORDS.fitness.generated=today(); need=true;
     }
+    // 自愈：计划起点当天就应有锻炼任务（起点当天不是训练日时原规则会自动跳过）。
+    // 若云端/本地序列首条晚于 PLAN_START，说明缺了起点当天的条目 → 头部补一条并回写云端（幂等）
+    if(RECORDS.fitness.seq[0] && RECORDS.fitness.seq[0].date > PLAN_START){
+      RECORDS.fitness.seq.unshift({date:PLAN_START, theme:"肩颈舒缓", time:(RECORDS.fitness.rules&&RECORDS.fitness.rules.timeWorkday)||FITNESS_RULES.timeWorkday, week:"第1周"});
+      RECORDS.fitness.generated=today(); need=true;
+    }
     // 自愈：lib 文本若残留字面 \n → 转真换行并回写云端（幂等，阻断旧数据反复覆盖）
     if(normalizeLibNL(RECORDS.fitness.lib)){ RECORDS.fitness.generated=today(); need=true; }
     if(normalizePlanModNL("锻炼")) need=true;
@@ -2591,6 +2597,12 @@ function syncWriting(allowSave){
     const s0=RECORDS.writing.seq[0] && RECORDS.writing.seq[0].date;
     if(s0 && s0 < PLAN_START){
       RECORDS.writing.seq=buildWritingSeq(PLAN_START, RECORDS.writing.rules||WRITING_RULES);
+      RECORDS.writing.generated=today(); need=true;
+    }
+    // 自愈：起点当天也应有写作任务；若首条晚于 PLAN_START → 头部补一条（idx 顺延 +1 防重复）并回写云端
+    if(RECORDS.writing.seq[0] && RECORDS.writing.seq[0].date > PLAN_START){
+      RECORDS.writing.seq.forEach(function(e){ if(typeof e.idx==="number") e.idx = e.idx + 1; });
+      RECORDS.writing.seq.unshift({date:PLAN_START, week:"第1周", idx:0});
       RECORDS.writing.generated=today(); need=true;
     }
     // 自愈：lib 文本若残留字面 \n → 转真换行并回写云端（幂等）
